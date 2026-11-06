@@ -1,0 +1,52 @@
+{
+  "task": "M0-03",
+  "result": "pass",
+  "fingerprint": "sha256:d1182b1c90e6b43e53fdb54c47be57c38462f1ea014381c851ece082da5b5c4b",
+  "verified_at": "2026-11-26T21:22:18Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv sync --all-packages --locked",
+      "exit_code": 0,
+      "summary": "Checked 71 packages in 2ms",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run ruff check .",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.1
+    },
+    {
+      "command": "uv run mypy",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 25 source files",
+      "seconds": 0.8
+    },
+    {
+      "command": "uv run pytest packages/core/tests tests/engineering/test_workspace.py -q",
+      "exit_code": 0,
+      "summary": "19 passed in 0.53s",
+      "seconds": 0.8
+    },
+    {
+      "command": "make py311",
+      "exit_code": 0,
+      "summary": "82 passed in 20.42s",
+      "seconds": 24.9
+    }
+  ],
+  "workflow": "",
+  "review": {
+    "reviewer": "independent agent",
+    "must_fix_open": 0,
+    "findings": [
+      "B1 boundary test now AST-based; B2 settings.local.json ignored; B3 checkpoint tracked (31c606c)"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

@@ -1,0 +1,34 @@
+{
+  "task": "M0-04",
+  "result": "pass",
+  "fingerprint": "sha256:4a53af238aac137eb202b736ba1771d18f7f58d528ed2d042066aa342f2bf032",
+  "verified_at": "2026-11-26T21:22:22Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile",
+      "exit_code": 0,
+      "summary": "Done in 117ms using pnpm v12.21.0",
+      "seconds": 0.8
+    },
+    {
+      "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -C apps/web check",
+      "exit_code": 0,
+      "summary": "Checked 9 files in 14ms. No fixes applied.",
+      "seconds": 3.2
+    }
+  ],
+  "workflow": "",
+  "review": {
+    "reviewer": "independent agent",
+    "must_fix_open": 0,
+    "findings": [
+      "No findings; a11y lint rules verified active"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

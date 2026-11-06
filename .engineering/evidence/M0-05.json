@@ -1,0 +1,30 @@
+{
+  "task": "M0-05",
+  "result": "pass",
+  "fingerprint": "sha256:5f398e1d25c525c5f09023d34ca51d3c7b1ce93456f15019d7fb9946ecb96965",
+  "verified_at": "2026-11-26T21:22:41Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "make check",
+      "exit_code": 0,
+      "summary": "Checked 9 files in 3ms. No fixes applied.",
+      "seconds": 18.1
+    }
+  ],
+  "workflow": "",
+  "review": {
+    "reviewer": "independent agent",
+    "must_fix_open": 0,
+    "findings": [
+      "D1 CI requires services; D2 ruff force-exclude; D3 cookie default automatic (31c606c)"
+    ]
+  },
+  "unverified": [
+    "GitHub Actions workflows not executed on GitHub (validated with actionlint by the reviewer)"
+  ],
+  "limits": []
+}

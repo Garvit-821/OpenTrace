@@ -1667,8 +1667,8 @@
         "independent review"
       ],
       "evidence": ".engineering/evidence/M0-01.json",
-      "fingerprint": "sha256:04d42ed58d2ccec084edccf0a382a23948b20f818a847ca118ccbf8659cee839",
-      "tested_revision": "6d4152b",
+      "fingerprint": "sha256:feed3518517812068ce0356821f0ba2e8962f98e903ae8fad98eb9558c4dd16e",
+      "tested_revision": "b524e12",
       "review": {
         "status": "none",
         "findings": []
@@ -1696,7 +1696,7 @@
         "report regenerates progress.md and requirements.md deterministically",
         "Graph validates clean"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "tools/eng.py",
@@ -1707,9 +1707,9 @@
         "uv run pytest tests/engineering/test_eng.py -q",
         "python3 tools/eng.py validate"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M0-02.json",
+      "fingerprint": "sha256:6b9e444d0ec7aa2a4528a3a98c14995dc1b885a1eb1631ea76729a2fea1a9388",
+      "tested_revision": "b524e12",
       "review": {
         "status": "none",
         "findings": []
@@ -1738,7 +1738,7 @@
         "Import-boundary test fails if opentrace_core imports fastapi/sqlalchemy/celery/httpx",
         "ruff, mypy and pytest run clean on the skeleton"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "pyproject.toml",
@@ -1755,9 +1755,9 @@
         "uv run mypy",
         "uv run pytest -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M0-03.json",
+      "fingerprint": "sha256:d1182b1c90e6b43e53fdb54c47be57c38462f1ea014381c851ece082da5b5c4b",
+      "tested_revision": "b524e12",
       "review": {
         "status": "none",
         "findings": []
@@ -1783,7 +1783,7 @@
         "Biome lint, tsc --noEmit, vitest and vite build pass",
         "Build output contains no third-party CDN/font/analytics references"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "package.json",
@@ -1798,9 +1798,9 @@
         "corepack pnpm install --frozen-lockfile",
         "corepack pnpm -C apps/web check"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M0-04.json",
+      "fingerprint": "sha256:4a53af238aac137eb202b736ba1771d18f7f58d528ed2d042066aa342f2bf032",
+      "tested_revision": "b524e12",
       "review": {
         "status": "none",
         "findings": []
@@ -1831,7 +1831,7 @@
         "Release workflow builds only from tags after gates (no publishing)",
         "No secrets or developer-specific files tracked"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "Makefile",
@@ -1845,9 +1845,9 @@
         "make check",
         "python3 -c 'import yaml' (or actionlint if present)"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M0-05.json",
+      "fingerprint": "sha256:5f398e1d25c525c5f09023d34ca51d3c7b1ce93456f15019d7fb9946ecb96965",
+      "tested_revision": "b524e12",
       "review": {
         "status": "none",
         "findings": []
