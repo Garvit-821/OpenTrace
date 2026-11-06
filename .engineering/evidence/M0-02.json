@@ -1,0 +1,40 @@
+{
+  "task": "M0-02",
+  "result": "pass",
+  "fingerprint": "sha256:6b9e444d0ec7aa2a4528a3a98c14995dc1b885a1eb1631ea76729a2fea1a9388",
+  "verified_at": "2026-11-26T21:21:51Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest tests/engineering/test_eng.py -q",
+      "exit_code": 0,
+      "summary": "31 passed in 4.63s",
+      "seconds": 5.0
+    },
+    {
+      "command": "python3 tools/eng.py validate",
+      "exit_code": 0,
+      "summary": "graph ok: 72 tasks, 205 requirements",
+      "seconds": 0.1
+    },
+    {
+      "command": "python3 -m py_compile tools/eng.py",
+      "exit_code": 0,
+      "summary": "",
+      "seconds": 0.1
+    }
+  ],
+  "workflow": "",
+  "review": {
+    "reviewer": "independent agent (2 rounds)",
+    "must_fix_open": 0,
+    "findings": [
+      "Round 1: 2 must-fix, 4 should-fix, 5 nice (3c80af6); round 2: A1 must-fix + A2-A5 (31c606c); mutation-checked"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}
