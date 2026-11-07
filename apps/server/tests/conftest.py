@@ -114,3 +114,30 @@ def owner(api: TestClient) -> TestClient:
     assert resp.status_code == 201, resp.text
     api.headers["X-CSRF-Token"] = api.cookies["ot_csrf"]
     return api
+
+
+def bearer(key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {key}"}
+
+
+@pytest.fixture(name="bearer")
+def bearer_fixture() -> Callable[[str], dict[str, str]]:
+    return bearer
+
+
+@pytest.fixture
+def new_client(api: TestClient) -> Callable[[], TestClient]:
+    """Factory for extra browsers (no cookies) against the same application."""
+    return lambda: TestClient(api.app, raise_server_exceptions=False)
+
+
+@pytest.fixture
+def login_as(new_client: Callable[[], TestClient]) -> Callable[[str, str], TestClient]:
+    def _login(email: str, password: str) -> TestClient:
+        client = new_client()
+        resp = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+        assert resp.status_code == 200, resp.text
+        client.headers["X-CSRF-Token"] = client.cookies["ot_csrf"]
+        return client
+
+    return _login
