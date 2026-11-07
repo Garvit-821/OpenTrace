@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from opentrace_server.api.deps import (
     CSRF_COOKIE,
+    ROLE_SCOPES,
     SESSION_ABSOLUTE,
     SESSION_COOKIE,
     Principal,
@@ -65,16 +66,22 @@ class WorkspaceOut(BaseModel):
 
 
 class SessionOut(BaseModel):
-    user: UserOut
+    user: UserOut | None = Field(description="null when authenticated with an API key")
     workspace: WorkspaceOut
     role: str
+    scopes: list[str]
+    api_key_id: uuid.UUID | None = None
 
 
-def _session_out(user: User, workspace: Workspace, role: str) -> SessionOut:
+def _session_out(
+    user: User | None, workspace: Workspace, role: str, scopes: frozenset[str], api_key_id: uuid.UUID | None = None
+) -> SessionOut:
     return SessionOut(
-        user=UserOut(id=user.id, email=user.email, display_name=user.display_name),
+        user=UserOut(id=user.id, email=user.email, display_name=user.display_name) if user else None,
         workspace=WorkspaceOut(id=workspace.id, name=workspace.name, slug=workspace.slug),
         role=role,
+        scopes=sorted(scopes),
+        api_key_id=api_key_id,
     )
 
 
@@ -132,7 +139,7 @@ def setup(body: SetupRequest, request: Request, response: Response, db: Db) -> S
         client_ip=ip,
     )
     _set_cookies(request, response, login)
-    return _session_out(user, login.workspace, login.role)
+    return _session_out(user, login.workspace, login.role, ROLE_SCOPES[login.role])
 
 
 @router.post("/auth/login")
@@ -164,7 +171,7 @@ def login(body: LoginRequest, request: Request, response: Response, db: Db) -> S
     request.app.state.limiter.reset(email_key)
     audit.record(db, workspace_id=result.workspace.id, action="auth.login", actor_user_id=user.id, client_ip=ip)
     _set_cookies(request, response, result)
-    return _session_out(user, result.workspace, result.role)
+    return _session_out(user, result.workspace, result.role, ROLE_SCOPES[result.role])
 
 
 @router.post("/auth/logout", status_code=204)
@@ -186,8 +193,8 @@ def logout(
 
 @router.get("/auth/me")
 def me(db: Db, principal: Annotated[Principal, Depends(require_principal)]) -> SessionOut:
-    user = db.get(User, principal.user_id)
+    user = db.get(User, principal.user_id) if principal.user_id else None
     workspace = db.get(Workspace, principal.workspace_id)
-    if user is None or workspace is None:
+    if workspace is None or (principal.user_id and user is None):
         raise ApiError(401, "unauthenticated", "Authentication required.")
-    return _session_out(user, workspace, principal.role)
+    return _session_out(user, workspace, principal.role, principal.scopes, principal.api_key_id)
