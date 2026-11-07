@@ -41,3 +41,25 @@ def test_error_envelope_and_page_shapes() -> None:
         "error": {"code": "dataset_version_not_found", "message": "nope", "details": {"id": "x"}, "request_id": None}
     }
     assert Page[int](items=[1, 2]).model_dump() == {"items": [1, 2], "next_cursor": None}
+
+
+def test_non_string_keys_are_rejected_instead_of_hashing_inconsistently() -> None:
+    assert canonical_json({"2": "a", "10": "b"}) == '{"10":"b","2":"a"}'
+    with pytest.raises(ValueError, match="object keys must be strings, got int"):
+        canonical_json({2: "a", 10: "b"})
+    with pytest.raises(ValueError, match="object keys must be strings"):
+        canonical_json({"outer": [{"ok": 1}, {None: 2}]})
+
+
+def test_lone_surrogates_are_rejected_without_leaking_the_text() -> None:
+    with pytest.raises(ValueError, match="not valid Unicode") as caught:
+        canonical_json({"prompt": "secret-prefix \ud800"})
+    assert "secret-prefix" not in str(caught.value)
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__
+    with pytest.raises(ValueError, match="not valid Unicode"):
+        content_hash({"k\udfff": 1})
+
+
+def test_tuples_and_lists_hash_alike() -> None:
+    assert content_hash({"a": (1, 2)}) == content_hash({"a": [1, 2]})
