@@ -89,3 +89,28 @@ def db(migrated: str) -> Iterator[Engine]:
         with engine.begin() as conn:
             conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
         engine.dispose()
+
+
+BOOTSTRAP_TOKEN = "test-bootstrap-token"
+OWNER = {"email": "owner@example.com", "password": "correct horse battery"}
+
+
+@pytest.fixture
+def api(db: Engine) -> Iterator[TestClient]:
+    """The real application on an empty migrated database, with clean rate-limit counters."""
+    import redis
+
+    redis.Redis.from_url(TEST_REDIS).flushdb()
+    application = create_app(make_settings(OPENTRACE_BOOTSTRAP_TOKEN=BOOTSTRAP_TOKEN))
+    with TestClient(application, raise_server_exceptions=False) as c:
+        yield c
+    application.state.engine.dispose()
+
+
+@pytest.fixture
+def owner(api: TestClient) -> TestClient:
+    """A client logged in as the freshly bootstrapped owner; sends the CSRF header automatically."""
+    resp = api.post("/api/v1/setup", json={"bootstrap_token": BOOTSTRAP_TOKEN, **OWNER})
+    assert resp.status_code == 201, resp.text
+    api.headers["X-CSRF-Token"] = api.cookies["ot_csrf"]
+    return api
