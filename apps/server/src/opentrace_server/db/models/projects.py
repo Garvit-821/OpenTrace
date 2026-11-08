@@ -28,6 +28,7 @@ from opentrace_server.db.base import Base, created_at, updated_at, uuid_pk
 
 ARTIFACT_KINDS = ("observation_content", "run_export", "dataset_export", "dataset_upload", "judge_evidence")
 ASYNC_STATUSES = ("queued", "running", "completed", "failed")
+OUTBOX_KINDS = ("run.execute", "evaluation.execute", "comparison.compute", "regression_check.compute", "project.delete")
 
 
 def _positive_or_null(column: str) -> CheckConstraint:
@@ -130,6 +131,8 @@ class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     __table_args__ = (
         Index("ix_outbox_events_pending", "available_at", postgresql_where=text("dispatched_at IS NULL")),
+        # A mistyped kind would be stored and never dispatched; reject it at write time.
+        CheckConstraint(f"kind IN {OUTBOX_KINDS}", name="kind"),
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
