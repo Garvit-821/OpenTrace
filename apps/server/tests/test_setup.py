@@ -4,8 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from opentrace_server.app import create_app
-
 pytestmark = pytest.mark.integration
 TOKEN = "test-bootstrap-token"
 BODY = {"bootstrap_token": TOKEN, "email": "owner@example.com", "password": "correct horse battery"}
@@ -42,8 +40,8 @@ def test_wrong_or_missing_token_is_rejected(api: TestClient) -> None:
     assert api.get("/api/v1/setup/status").json()["setup_required"] is True
 
 
-def test_setup_is_disabled_without_a_configured_token(db: Engine, make_settings) -> None:
-    app = create_app(make_settings())
+def test_setup_is_disabled_without_a_configured_token(make_app) -> None:
+    app = make_app()
     with TestClient(app) as client:
         assert client.get("/api/v1/setup/status").json() == {"setup_required": True, "setup_enabled": False}
         resp = client.post("/api/v1/setup", json=BODY)

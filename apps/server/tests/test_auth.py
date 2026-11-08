@@ -2,8 +2,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from opentrace_server.app import create_app
-
 pytestmark = pytest.mark.integration
 CREDS = {"email": "owner@example.com", "password": "correct horse battery"}
 
@@ -29,8 +27,8 @@ def test_login_sets_httponly_lax_cookies_and_me_works(owner: TestClient) -> None
     assert client.get("/api/v1/auth/me").json()["role"] == "owner"
 
 
-def test_cookies_are_secure_for_non_localhost_base_urls(owner: TestClient, make_settings) -> None:
-    app = create_app(make_settings(OPENTRACE_BASE_URL="https://opentrace.example.com"))
+def test_cookies_are_secure_for_non_localhost_base_urls(owner: TestClient, make_app) -> None:
+    app = make_app(OPENTRACE_BASE_URL="https://opentrace.example.com")
     with TestClient(app, base_url="https://opentrace.example.com") as client:
         cookies = set_cookie_headers(client.post("/api/v1/auth/login", json=CREDS))
     assert "Secure" in cookies["ot_session"]
