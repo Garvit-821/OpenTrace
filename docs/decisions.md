@@ -239,6 +239,8 @@ Every class carries its reasons. A comparison selects, for each metric identity 
 **Where the restriction applies:**
 - **Metadata** uses a bounded schema: at most 32 tags, keys ≤ 64 chars, values ≤ 256 chars, serialized metadata ≤ 8 KiB. The content-like keys `prompt`, `input`, `inputs`, `output`, `outputs`, `completion`, `messages`, `response` and `content` are rejected unless capture is enabled.
 - **Error messages** are redacted and truncated to 1 KiB, and never echo request bodies.
+- **Validation errors** report the location, type and a schema-derived message, never the submitted value. A location may include a submitted dictionary key, truncated to 64 characters.
+- **Logs** carry exception types, stack frames and SQLSTATE/constraint names, not exception messages, because database, validation and provider errors quote the values they reject. `OPENTRACE_LOG_EXCEPTION_MESSAGES=true` turns messages on for development.
 - **Previews and logs:** content never appears in either. Request bodies are never logged.
 - **Observation artifacts and observation exports:** both respect the same capture restriction. (Judge evidence and run exports are evaluation data; see below.)
 

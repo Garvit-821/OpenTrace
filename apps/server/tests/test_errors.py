@@ -1,11 +1,12 @@
 import logging
 import sys
 import time
+from typing import Annotated, Literal
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from opentrace_server.errors import ApiError
 from opentrace_server.logs import RedactingFilter, redact, request_id_var
@@ -15,7 +16,25 @@ class Payload(BaseModel):
     count: int
 
 
+class Cat(BaseModel):
+    kind: Literal["cat"]
+
+
+class Dog(BaseModel):
+    kind: Literal["dog"]
+
+
+class Tagged(BaseModel):
+    pet: Annotated[Cat | Dog, Field(discriminator="kind")]
+    labels: dict[str, int] = {}
+    code: str = Field(default="x", max_length=5)
+
+
 def add_probe_routes(app: FastAPI) -> None:
+    @app.post("/api/v1/_probe/tagged")
+    def tagged(body: Tagged) -> dict[str, str]:
+        return {"kind": body.pet.kind}
+
     @app.get("/api/v1/_probe/api-error")
     def api_error() -> None:
         raise ApiError(409, "conflict_probe", "Conflicting thing.", {"field": "name"})
@@ -176,3 +195,45 @@ def test_exception_messages_can_be_enabled_and_are_still_redacted() -> None:
         text = formatted(sys.exc_info(), include_messages=True)
     assert CONTENT in text  # development aid: content may appear
     assert PASSWORD not in text  # but secrets are still redacted
+
+
+def test_validation_errors_never_echo_values_even_when_pydantic_quotes_them(app: FastAPI) -> None:
+    add_probe_routes(app)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        tag = client.post("/api/v1/_probe/tagged", json={"pet": {"kind": "SECRET_TAG_VALUE"}})
+        assert tag.status_code == 422
+        assert "SECRET_TAG_VALUE" not in tag.text
+        assert tag.json()["error"]["details"]["errors"][0]["type"] == "union_tag_invalid"
+
+        long_key = "K" * 300
+        keyed = client.post(
+            "/api/v1/_probe/tagged", json={"pet": {"kind": "cat"}, "labels": {long_key: "PRIVATE-VALUE"}}
+        )
+        problem = keyed.json()["error"]["details"]["errors"][0]
+        assert "PRIVATE-VALUE" not in keyed.text
+        assert problem["loc"][:2] == ["body", "labels"]
+        assert max(len(part) for part in problem["loc"]) <= 64  # submitted keys are truncated
+
+        schema = client.post("/api/v1/_probe/tagged", json={"pet": {"kind": "cat"}, "code": "TOO-LONG-CODE"})
+        message = schema.json()["error"]["details"]["errors"][0]["msg"]
+        assert "at most 5 characters" in message  # schema-derived messages stay helpful
+        assert "TOO-LONG-CODE" not in schema.text
+
+
+def test_validation_problem_replaces_messages_that_quote_untrusted_context() -> None:
+    from opentrace_server.errors import validation_problem
+
+    quoted = validation_problem(
+        {"loc": ("body", "x"), "type": "custom", "msg": "bad value: hello-world", "input": "hello-world"}
+    )
+    assert quoted == {"loc": ["body", "x"], "msg": "Invalid value (custom).", "type": "custom"}
+    kept = validation_problem(
+        {
+            "loc": ("body", "n"),
+            "type": "greater_than",
+            "msg": "Input should be greater than 10",
+            "input": 1,
+            "ctx": {"gt": 10},
+        }
+    )
+    assert kept["msg"] == "Input should be greater than 10"
