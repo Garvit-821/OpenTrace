@@ -46,7 +46,13 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         rid = incoming if 0 < len(incoming) <= 64 and incoming.replace("-", "").replace("_", "").isalnum() else None
         token = request_id_var.set(rid or "req_" + new_id().hex)
         try:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception as exc:
+                # Handled here, inside the request-ID scope, so the log line and the response both carry
+                # the ID. (A FastAPI `Exception` handler runs outside this middleware and loses it.)
+                log.exception("unhandled error: %s", type(exc).__name__)
+                response = envelope(500, "internal_error", "An unexpected error occurred.")
             response.headers[REQUEST_ID_HEADER] = request_id_var.get() or ""
             return response
         finally:
@@ -71,10 +77,5 @@ def install(app: FastAPI) -> None:
     async def _http(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
         codes = {404: "not_found", 405: "method_not_allowed", 401: "unauthenticated", 403: "forbidden"}
         return envelope(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
-
-    @app.exception_handler(Exception)
-    async def _unexpected(_request: Request, exc: Exception) -> JSONResponse:
-        log.exception("unhandled error: %s", type(exc).__name__)
-        return envelope(500, "internal_error", "An unexpected error occurred.")
 
     app.add_middleware(RequestIdMiddleware)

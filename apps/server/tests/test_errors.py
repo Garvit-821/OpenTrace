@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from opentrace_server.errors import ApiError
-from opentrace_server.logs import RedactingFilter, redact
+from opentrace_server.logs import RedactingFilter, redact, request_id_var
 
 
 class Payload(BaseModel):
@@ -53,10 +53,33 @@ def test_error_envelopes_carry_code_and_request_id(app: FastAPI) -> None:
         assert invalid.json()["error"]["code"] == "validation_error"
         assert "secret-value-xyz" not in invalid.text  # submitted values are never echoed
 
-        crash = client.get("/api/v1/_probe/crash")
+        crash = client.get("/api/v1/_probe/crash", headers={"X-Request-ID": "trace-500"})
         assert crash.status_code == 500
         assert crash.json()["error"]["code"] == "internal_error"
+        assert crash.json()["error"]["request_id"] == "trace-500"
+        assert crash.headers["X-Request-ID"] == "trace-500"
         assert "hunter2" not in crash.text
+
+
+def test_unhandled_errors_are_logged_once_with_the_request_id(app: FastAPI, caplog: pytest.LogCaptureFixture) -> None:
+    add_probe_routes(app)
+    seen: list[str | None] = []
+
+    class Capture(logging.Filter):
+        def filter(self, record: logging.LogRecord) -> bool:
+            seen.append(request_id_var.get())
+            return True
+
+    capture = Capture()
+    logging.getLogger("opentrace_server.errors").addFilter(capture)
+    try:
+        with caplog.at_level(logging.ERROR), TestClient(app, raise_server_exceptions=False) as client:
+            client.get("/api/v1/_probe/crash", headers={"X-Request-ID": "trace-log"})
+    finally:
+        logging.getLogger("opentrace_server.errors").removeFilter(capture)
+    unhandled = [r for r in caplog.records if "unhandled error" in r.getMessage()]
+    assert len(unhandled) == 1  # not logged a second time by the ASGI server
+    assert seen == ["trace-log"]
 
 
 def test_untrusted_request_ids_are_replaced(client: TestClient) -> None:
