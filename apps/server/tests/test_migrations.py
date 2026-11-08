@@ -109,3 +109,74 @@ def test_emails_are_unique_case_insensitively(db: Engine) -> None:
         conn.execute(insert, {"id": uuid.uuid4(), "e": "Owner@Example.com"})
     with pytest.raises(sa.exc.IntegrityError, match="uq_users_lower_email"), db.begin() as conn:
         conn.execute(insert, {"id": uuid.uuid4(), "e": "owner@example.COM"})
+
+
+def test_every_model_enum_value_is_allowed_by_the_migrated_checks(db: Engine) -> None:
+    """Autogenerate cannot see CHECK constraints, so a tuple edited without a migration fails here."""
+    from opentrace_server.db.models.identity import ROLES
+    from opentrace_server.db.models.projects import ARTIFACT_KINDS, ASYNC_STATUSES, OUTBOX_KINDS
+
+    with db.begin() as conn:
+        ws = insert_workspace(conn, "enums")
+        project = insert_project(conn, ws, "p")
+        for role in ROLES:
+            user = uuid.uuid4()
+            conn.execute(
+                text("INSERT INTO users (id, email, password_hash) VALUES (:i, :e, 'x')"),
+                {"i": user, "e": f"{role}@example.com"},
+            )
+            conn.execute(
+                text("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES (:w, :u, :r)"),
+                {"w": ws, "u": user, "r": role},
+            )
+        for kind in ARTIFACT_KINDS:
+            conn.execute(
+                text(
+                    "INSERT INTO artifacts (id, workspace_id, kind, storage_key, media_type, byte_size, sha256) "
+                    "VALUES (:i, :w, :k, :key, 'text/plain', 0, 'sha256:x')"
+                ),
+                {"i": uuid.uuid4(), "w": ws, "k": kind, "key": kind},
+            )
+        for status in ASYNC_STATUSES:
+            conn.execute(
+                text("INSERT INTO project_deletions (id, workspace_id, project_id, status) VALUES (:i, :w, :p, :s)"),
+                {"i": uuid.uuid4(), "w": ws, "p": project, "s": status},
+            )
+        for kind in OUTBOX_KINDS:
+            conn.execute(
+                text("INSERT INTO outbox_events (workspace_id, kind, resource_id) VALUES (:w, :k, :r)"),
+                {"w": ws, "k": kind, "r": uuid.uuid4()},
+            )
+
+
+def test_unknown_outbox_kind_is_rejected(db: Engine) -> None:
+    with db.begin() as conn:
+        ws = insert_workspace(conn, "outbox")
+    with pytest.raises(sa.exc.IntegrityError, match="ck_outbox_events_kind"), db.begin() as conn:
+        conn.execute(
+            text("INSERT INTO outbox_events (workspace_id, kind, resource_id) VALUES (:w, 'run.exec', :r)"),
+            {"w": ws, "r": uuid.uuid4()},
+        )
+
+
+def test_sessions_require_membership_and_end_with_it(db: Engine) -> None:
+    session = text(
+        "INSERT INTO sessions (id, workspace_id, user_id, token_hash, expires_at) "
+        "VALUES (:i, :w, :u, :t, now() + interval '1 day')"
+    )
+    with db.begin() as conn:
+        ws_a, ws_b = insert_workspace(conn, "sa"), insert_workspace(conn, "sb")
+        user = uuid.uuid4()
+        conn.execute(
+            text("INSERT INTO users (id, email, password_hash) VALUES (:i, 'm@example.com', 'x')"), {"i": user}
+        )
+        conn.execute(
+            text("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES (:w, :u, 'member')"),
+            {"w": ws_a, "u": user},
+        )
+        conn.execute(session, {"i": uuid.uuid4(), "w": ws_a, "u": user, "t": "t1"})
+    with pytest.raises(sa.exc.IntegrityError, match="fk_sessions_membership"), db.begin() as conn:
+        conn.execute(session, {"i": uuid.uuid4(), "w": ws_b, "u": user, "t": "t2"})  # not a member of B
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM workspace_members WHERE user_id = :u"), {"u": user})
+        assert conn.execute(text("SELECT count(*) FROM sessions")).scalar_one() == 0
