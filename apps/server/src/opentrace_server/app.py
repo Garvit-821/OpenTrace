@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 import opentrace_server
+from opentrace_core.schemas.common import ErrorEnvelope
 from opentrace_server import errors, logs
 from opentrace_server.api import api_keys, auth, health, members
 from opentrace_server.db.session import make_engine, make_sessionmaker
@@ -23,6 +24,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=API_PREFIX + "/openapi.json",
         docs_url=API_PREFIX + "/docs",
         redoc_url=None,
+        # Every failure uses the error envelope, including request validation (docs/architecture.md §3).
+        responses={422: {"model": ErrorEnvelope, "description": "Validation error"}},
     )
     app.state.settings = settings
     app.state.engine = make_engine(settings.database_url, settings.dependency_timeout_seconds)
