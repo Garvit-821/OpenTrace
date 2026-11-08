@@ -16,7 +16,7 @@ API_PREFIX = "/api/v1"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    logs.configure(settings.log_level)
+    logs.configure(settings.log_level, settings.log_exception_messages)
     app = FastAPI(
         title="OpenTrace API",
         version=opentrace_server.__version__,

@@ -13,6 +13,7 @@ def make_engine(url: str, connect_timeout: float = 5) -> Engine:
     return create_engine(
         url,
         pool_pre_ping=True,
+        hide_parameters=True,  # bound values (possibly content) never appear in SQLAlchemy errors or logs
         connect_args={"connect_timeout": max(1, int(connect_timeout)), "application_name": "opentrace"},
     )
 

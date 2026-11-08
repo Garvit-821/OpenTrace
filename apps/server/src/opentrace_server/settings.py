@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(100 * 1024 * 1024, alias="OPENTRACE_MAX_UPLOAD_BYTES")
     worker_concurrency: int = Field(1, alias="OPENTRACE_WORKER_CONCURRENCY")
     log_level: str = Field("INFO", alias="OPENTRACE_LOG_LEVEL")
+    # Development aid only: exception messages can quote prompts, outputs or dataset rows.
+    log_exception_messages: bool = Field(False, alias="OPENTRACE_LOG_EXCEPTION_MESSAGES")
     cookie_secure: bool | None = Field(None, alias="OPENTRACE_COOKIE_SECURE")
     web_dist: Path | None = Field(None, alias="OPENTRACE_WEB_DIST")
     dependency_timeout_seconds: float = Field(2.0, alias="OPENTRACE_DEPENDENCY_TIMEOUT_SECONDS")

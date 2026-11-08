@@ -1,5 +1,8 @@
 import logging
+import sys
+import time
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -74,7 +77,79 @@ def test_redaction_covers_tokens_keys_passwords_and_url_credentials() -> None:
         assert secret not in out
 
 
+@pytest.mark.parametrize(
+    ("line", "secret"),
+    [
+        ("OPENTRACE_SECRET_KEY=s3cr3t-value", "s3cr3t-value"),
+        ("OPENAI_API_KEY=sk-live-abc", "sk-live-abc"),
+        ("access_token=tok-123456", "tok-123456"),
+        ("client_secret: cs-987654", "cs-987654"),
+        ('{"db_password": "pw-json-1"}', "pw-json-1"),
+        ("redis://:only-password@cache:6379/0", "only-password"),
+        ("AWS_CREDENTIALS=akia-xyz", "akia-xyz"),
+    ],
+)
+def test_redaction_covers_prefixed_names_and_password_only_urls(line: str, secret: str) -> None:
+    assert secret not in redact(line)
+
+
+def test_redaction_keeps_ordinary_text_and_scans_long_tokens_quickly() -> None:
+    assert redact("run 42 finished with status completed") == "run 42 finished with status completed"
+    started = time.monotonic()
+    redact("x" * 200_000 + " " + "a-b_" * 50_000)
+    assert time.monotonic() - started < 2
+
+
 def test_log_filter_redacts_formatted_arguments() -> None:
     record = logging.LogRecord("t", logging.INFO, __file__, 1, "calling with %s", ("Bearer abcdefghijklmnopq",), None)
     RedactingFilter().filter(record)
     assert "abcdefghijklmnopq" not in record.getMessage()
+
+
+class FakeDiag:
+    constraint_name = "uq_users_lower_email"
+
+
+class FakeDriverError(Exception):
+    sqlstate = "23505"
+    diag = FakeDiag()
+
+
+def formatted(exc_info, include_messages: bool = False) -> str:
+    record = logging.LogRecord("t", logging.ERROR, __file__, 1, "unhandled %s", ("RuntimeError",), exc_info)
+    RedactingFilter(include_messages).filter(record)
+    return logging.Formatter("%(message)s").format(record)
+
+
+CONTENT = "-".join(["private", "prompt", "text"])  # built at runtime, like real content
+PASSWORD = "".join(["hunter", "2"])
+
+
+def raise_chain(content: str, password: str) -> None:
+    # Tracebacks print source lines, so the values must arrive as arguments, not literals.
+    try:
+        raise FakeDriverError(f"Key (email)=({content}) already exists. password={password}")
+    except FakeDriverError as driver:
+        raise RuntimeError(f"could not save: {content}") from driver
+
+
+def test_tracebacks_omit_exception_messages_but_keep_types_frames_and_sql_state() -> None:
+    try:
+        raise_chain(CONTENT, PASSWORD)
+    except RuntimeError:
+        text = formatted(sys.exc_info())
+    assert CONTENT not in text
+    assert PASSWORD not in text
+    assert "builtins.RuntimeError" in text
+    assert "FakeDriverError [sqlstate=23505 constraint=uq_users_lower_email]" in text
+    assert "raise_chain" in text  # stack frames are still there
+    assert "Raised while handling" in text
+
+
+def test_exception_messages_can_be_enabled_and_are_still_redacted() -> None:
+    try:
+        raise_chain(CONTENT, PASSWORD)
+    except RuntimeError:
+        text = formatted(sys.exc_info(), include_messages=True)
+    assert CONTENT in text  # development aid: content may appear
+    assert PASSWORD not in text  # but secrets are still redacted
