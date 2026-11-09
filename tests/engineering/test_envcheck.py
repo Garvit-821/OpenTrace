@@ -1,5 +1,6 @@
 import os
 import shutil
+import signal
 import socket
 from pathlib import Path
 
@@ -60,6 +61,11 @@ def test_devservices_start_is_idempotent_and_stop_works(tmp_path: Path, monkeypa
         assert "started" in devservices.redis_start()
         assert "already running" in devservices.redis_start()
         assert all("running" in line for line in devservices.status())
+        # A crash leaves a stale pid file: stop must report it, not raise, and must still stop Redis.
+        pid = int((tmp_path / "dir with spaces" / "postgres" / "postmaster.pid").read_text().splitlines()[0])
+        os.kill(pid, signal.SIGKILL)
+        assert devservices.wait_for(lambda: not devservices.port_open(int(os.environ["OPENTRACE_DEV_PG_PORT"])), 10)
+        assert "not running" in devservices.pg_stop()
     finally:
         devservices.pg_stop()
         devservices.redis_stop()

@@ -195,6 +195,9 @@ def pg_stop() -> str:
     pg_ctl = find_pg_bin("pg_ctl")
     if not pg_ctl or not (data / "postmaster.pid").exists():
         return "postgres: not running"
+    # After a crash or reboot the pid file is stale; `pg_ctl stop` would fail and skip the Redis stop.
+    if subprocess.run([pg_ctl, "-D", str(data), "status"], capture_output=True).returncode != 0:
+        return "postgres: not running (stale pid file)"
     subprocess.run([pg_ctl, "-D", str(data), "-m", "fast", "-w", "stop"], check=True, capture_output=True)
     return "postgres: stopped"
 
