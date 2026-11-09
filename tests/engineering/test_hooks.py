@@ -126,3 +126,39 @@ def test_stop_guard_allows_after_any_newer_checkpoint(repo: Path) -> None:
     proc = hook(repo, "stop_guard.py", {"stop_hook_active": False})
     assert proc.returncode == 0
     assert proc.stdout == ""
+
+
+def test_pre_compact_keeps_an_incomplete_handoff_and_its_notes(repo: Path) -> None:
+    checkpoint = repo / ".engineering" / "checkpoint.md"
+    eng.write_text(
+        checkpoint,
+        eng.render_checkpoint(eng.load(repo), repo, "Run the downgrade", ["alembic half-applied"], incomplete=True),
+    )
+    assert hook(repo, "pre_compact.py", {"trigger": "auto"}).returncode == 0
+    assert hook(repo, "pre_compact.py", {"trigger": "auto"}).returncode == 0  # twice: notes are not duplicated
+    text = checkpoint.read_text()
+    assert "INCOMPLETE" in text
+    assert "alembic half-applied" in text
+    assert text.count("before context compaction (auto)") == 1
+    assert "INCOMPLETE" in hook(repo, "session_start.py", {}).stdout
+
+
+def test_graph_guard_reports_a_malformed_graph_instead_of_crashing(repo: Path) -> None:
+    g = graph()
+    g["requirements"].append({"text": "requirement without an id"})
+    eng.save(g, repo)
+    proc = hook(repo, "graph_guard.py", {"tool_input": {"file_path": str(repo / ".engineering/graph.json")}})
+    assert proc.returncode == 2
+    assert "could not be validated" in proc.stderr
+
+
+def test_graph_guard_checks_shell_edits_of_the_graph(repo: Path) -> None:
+    g = graph()
+    g["tasks"][0]["depends_on"] = ["M9-99"]
+    eng.save(g, repo)
+    edited = hook(
+        repo, "graph_guard.py", {"tool_name": "Bash", "tool_input": {"command": "sed -i x .engineering/graph.json"}}
+    )
+    assert edited.returncode == 2
+    other = hook(repo, "graph_guard.py", {"tool_name": "Bash", "tool_input": {"command": "ls -la"}})
+    assert other.returncode == 0

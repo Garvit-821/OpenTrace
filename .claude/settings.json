@@ -9,7 +9,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write",
+        "matcher": "Edit|Write|Bash",
         "hooks": [
           { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR}/tools/hooks/graph_guard.py\"", "timeout": 10 }
         ]

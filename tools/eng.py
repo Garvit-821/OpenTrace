@@ -526,13 +526,29 @@ def current_next_action(root: Path) -> Optional[str]:
     return m.group(1).strip() if m else None
 
 
+MAX_KEPT_NOTES = 20
+
+
+def current_notes(text: str) -> List[str]:
+    m = re.search(r"## Notes\n\n(.+?)(?:\n\n## |\Z)", text, re.S)
+    return [line[2:] for line in m.group(1).splitlines() if line.startswith("- ")] if m else []
+
+
 def refresh_checkpoint(root: Path, note: str, incomplete: bool) -> None:
-    """Rewrite the checkpoint with current state, keeping the last recorded exact next action."""
+    """Rewrite the checkpoint with current state without losing what a person or agent recorded.
+
+    Keeps the last exact next action, the existing notes and an INCOMPLETE handoff marker: an automatic
+    refresh (context compaction, supervisor exit) must never turn an interrupted handoff into a clean one.
+    """
     graph = load(root)
+    path = root / ".engineering" / "checkpoint.md"
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
     ready = ready_tasks(graph)
     fallback = "Continue with {} {}".format(ready[0]["id"], ready[0]["title"]) if ready else "Inspect blockers"
     nxt = current_next_action(root) or fallback
-    write_text(root / ".engineering" / "checkpoint.md", render_checkpoint(graph, root, nxt, [note], incomplete))
+    notes = [n for n in current_notes(old) if n != note] + [note]
+    incomplete = incomplete or "Handoff: INCOMPLETE" in old
+    write_text(path, render_checkpoint(graph, root, nxt, notes[-MAX_KEPT_NOTES:], incomplete))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
