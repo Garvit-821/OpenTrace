@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-11-16T13:27:15Z
-- Handoff: INCOMPLETE — work was interrupted mid-task
-- Git: `main` at `d3d8750 feat(engineering): add eng.py record to run checks and write evidence` with 0 uncommitted path(s)
-- Accepted tasks: 1/72
+- Written: 2026-11-26T21:58:28Z
+- Handoff: clean
+- Git: `main` at `c943274 docs: add roadmap of remaining work` with 0 uncommitted path(s)
+- Accepted tasks: 5/72
 
 ## Next action
 
-Acceptance batch (run as a bash script; zsh does not word-split $E): invalidate M0-01 (stale only because docs/engineering-protocol.md gained the fingerprint rule), set verifying, 'eng.py record' + accept; then M0-02, M0-03, M0-04, M0-05 (planned -> implementing -> verifying -> record -> accept; all review findings fixed in 31c606c). Then review M0-06..M0-09 and M1-01..M1-03 (implemented and committed), and continue with M1-04.
+Follow 'Do these first' in ROADMAP.md: (1) re-record and re-accept stale M0-01, M0-02, M0-05; (2) fix the Debian/Ubuntu remedy pointers, then accept M0-06..M0-09; (3) accept M1-01..M1-03; (4) get M1-04 and M1-05 independently reviewed, fix, accept; (5) continue with M1-06 projects API.
 
 ## In progress
 
@@ -15,13 +15,17 @@ Acceptance batch (run as a bash script; zsh does not word-split $E): invalidate 
 
 ## Ready
 
-- M0-02 Engineering graph tooling
-- M0-03 Python workspace
-- M0-04 Web workspace
+- M0-06 Environment checks and Docker-free dev services
+- M0-07 Continuation supervisor
+- M0-08 Project hooks
+- M0-09 Governance documents
+- M1-01 Core foundations: ids, canonical hashing, shared schemas
 
 ## Notes
 
-- Paused at user request. No background agents running. All review findings so far are resolved and committed.
+- Handoff to another agent on 2026-11-27: read context.md and ROADMAP.md first.
+- All gates green at handoff: 169 Python tests, ruff, mypy, web check. Working tree clean.
+- Workstation-specific commit instructions are in .local/handoff-private.md (untracked).
 
 ## Resume
 
