@@ -3,6 +3,7 @@
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -13,25 +14,41 @@ modes = script.read_text().split()
 mode = modes[0] if modes else "noop"
 script.write_text("\n".join(modes[1:]))
 with open(os.environ["FAKE_CLAUDE_LOG"], "a") as log:
-    log.write(json.dumps({"argv": sys.argv[1:], "child_env": os.environ.get("OPENTRACE_SUPERVISOR_CHILD")}) + "\n")
+    log.write(
+        json.dumps(
+            {"argv": sys.argv[1:], "child_env": os.environ.get("OPENTRACE_SUPERVISOR_CHILD"), "pid": os.getpid()}
+        )
+        + "\n"
+    )
 
+
+def commit(path: str, text: str) -> None:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("a") as fh:
+        fh.write(text)
+    subprocess.run(["git", "add", path], check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "fake: " + path], check=True)
+
+
+OK = {"type": "result", "subtype": "success", "is_error": False}
 if mode == "progress":
-    subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "fake progress"], check=True)
-    print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": "did a task"}))
+    commit("work.txt", "implemented something\n")
+    print(json.dumps(dict(OK, result="did a task")))
+elif mode == "checkpoint":  # only records state: must not count as progress
+    commit(".engineering/checkpoint.md", "still blocked\n")
+    print(json.dumps(dict(OK, result="blocked, checkpointed")))
 elif mode == "sleep":
     time.sleep(120)
+elif mode == "ignore_term":  # a child that is slow to stop
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    time.sleep(120)
 elif mode == "denied":
-    print(
-        json.dumps(
-            {
-                "type": "result",
-                "subtype": "success",
-                "is_error": False,
-                "result": "blocked",
-                "permission_denials": [{"tool_name": "Bash", "tool_input": {"command": "rm -rf x"}}],
-            }
-        )
-    )
+    print(json.dumps(dict(OK, result="blocked", permission_denials=[{"tool_name": "Bash", "tool_input": {}}])))
+elif mode == "denied_then_stderr":  # a late warning on stderr must not hide the result
+    print(json.dumps(dict(OK, result="blocked", permission_denials=[{"tool_name": "Write", "tool_input": {}}])))
+    sys.stdout.flush()
+    print("warning: something unrelated", file=sys.stderr)
 elif mode == "auth":
     print(
         json.dumps(
@@ -40,4 +57,4 @@ elif mode == "auth":
     )
     sys.exit(1)
 else:
-    print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": "nothing to do"}))
+    print(json.dumps(dict(OK, result="nothing to do")))

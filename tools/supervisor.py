@@ -5,7 +5,10 @@ Each child resumes from .engineering/checkpoint.md following docs/engineering-pr
 The supervisor stops on: budget exhaustion (sessions or minutes), user interruption, a
 permission denial, an authentication/billing failure, release acceptance, or two child
 sessions in a row without verified progress (no newly accepted task and no new commit).
-A successful child exit is never treated as project completion. Standard library only.
+A successful child exit is never treated as project completion. Exit status: 0 when a budget ran
+out, the run was interrupted or the release was accepted; 1 when something needs attention
+(permission denial, auth/billing failure, no progress, supervisor error); 2 when it refused to
+start. POSIX only (macOS, Linux, WSL2). Standard library only.
 
 Verified against Claude Code 2.1.325 flags: -p/--print, --output-format json,
 --permission-mode, --max-budget-usd, --append-system-prompt.
@@ -14,6 +17,8 @@ Verified against Claude Code 2.1.325 flags: -p/--print, --output-format json,
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -42,40 +47,25 @@ session: about {minutes} minutes. Before it runs out, write a checkpoint with th
 
 
 class Stop(Exception):
-    def __init__(self, reason: str, incomplete: bool) -> None:
+    def __init__(self, reason: str, incomplete: bool, failure: bool = False) -> None:
         super().__init__(reason)
         self.reason = reason
         self.incomplete = incomplete
+        self.failure = failure  # needs a person's attention: exit status 1
 
 
-def acquire_lock(path: Path) -> None:
+def acquire_lock(path: Path) -> int:
+    """Take an exclusive advisory lock; the kernel releases it when this process dies (no stale locks)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(2):
-        try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError:
-            try:
-                pid = int(path.read_text().strip() or "0")
-            except (OSError, ValueError):
-                pid = 0
-            if pid and pid_alive(pid):
-                raise Stop("another supervisor (pid {}) owns this repository".format(pid), incomplete=False) from None
-            path.unlink()  # stale lock from a dead supervisor
-            continue
-        with os.fdopen(fd, "w") as fh:
-            fh.write(str(os.getpid()))
-        return
-    raise Stop("could not acquire {}".format(path), incomplete=False)
-
-
-def pid_alive(pid: int) -> bool:
+    fd = os.open(str(path), os.O_CREAT | os.O_RDWR, 0o600)
     try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        raise Stop("another supervisor owns this repository", incomplete=False) from None
+    os.ftruncate(fd, 0)
+    os.write(fd, str(os.getpid()).encode())
+    return fd
 
 
 def progress_marker(root: Path) -> Tuple[int, str]:
@@ -88,24 +78,62 @@ def progress_marker(root: Path) -> Tuple[int, str]:
     return accepted, head
 
 
+def made_progress(root: Path, before: Tuple[int, str], after: Tuple[int, str]) -> bool:
+    """Verified progress: a newly accepted task, or a commit that changes files outside .engineering/.
+
+    Checkpoint-only commits and invalidations do not count, so a child that only records a blocker
+    each session still trips the two-idle-sessions stop.
+    """
+    if after[0] > before[0]:
+        return True
+    if not before[1] or before[1] == after[1]:
+        return False
+    try:
+        changed = eng.git(root, "diff", "--name-only", before[1], after[1], "--", ".", ":(exclude).engineering")
+    except (subprocess.CalledProcessError, OSError):
+        return False
+    return bool(changed.strip())
+
+
 def release_accepted(root: Path) -> bool:
     return any(t["id"] == RELEASE_TASK and t["state"] == "accepted" for t in eng.load(root)["tasks"])
 
 
-def classify(returncode: int, stdout: str) -> Optional[str]:
-    """Return a stop reason for a finished child, or None to keep going."""
-    try:
-        result = json.loads(stdout.strip().splitlines()[-1]) if stdout.strip() else {}
-    except ValueError:
-        result = {}
+def classify(returncode: int, stdout: str, stderr: str = "") -> Optional[str]:
+    """Return a stop reason for a finished child, or None to keep going. Only stdout holds the JSON result."""
+    result: dict = {}
+    for line in reversed(stdout.strip().splitlines()):
+        try:
+            parsed = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(parsed, dict):
+            result = parsed
+            break
     if result.get("permission_denials"):
         return "child needed a permission it was denied: {}".format(
             ", ".join(sorted({str(d.get("tool_name", "?")) for d in result["permission_denials"]}))
         )
-    text = " ".join(str(result.get(k, "")) for k in ("result", "subtype", "error")) if result else stdout[-2000:]
+    text = " ".join(str(result.get(k, "")) for k in ("result", "subtype", "error")) if result else ""
+    text = text or (stdout + " " + stderr)[-2000:]
     if (returncode != 0 or result.get("is_error")) and AUTH_BILLING.search(text):
         return "authentication or billing failure: " + text.strip()[:200]
     return None
+
+
+def stop_child(child: subprocess.Popen) -> None:
+    """Ask the child and its tool subprocesses to stop, then force them; partial work stays on disk."""
+
+    def send(sig: int) -> None:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(child.pid, sig)  # the child leads its own process group (start_new_session)
+
+    send(signal.SIGTERM)
+    try:
+        child.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        send(signal.SIGKILL)
+        child.wait()
 
 
 def run(argv: Optional[List[str]] = None) -> int:
@@ -121,6 +149,10 @@ def run(argv: Optional[List[str]] = None) -> int:
     if os.environ.get(CHILD_ENV):
         print("supervisor: refusing to start inside a supervised child session", file=sys.stderr)
         return 2
+    if os.environ.get("CLAUDECODE"):
+        # An interactive Claude Code session already works in this repository; a child would be a second writer.
+        print("supervisor: refusing to start from inside Claude Code; run it from a plain terminal", file=sys.stderr)
+        return 2
     if args.permission_mode in REFUSED_MODES:
         print("supervisor: --permission-mode {} is not allowed".format(args.permission_mode), file=sys.stderr)
         return 2
@@ -129,7 +161,6 @@ def run(argv: Optional[List[str]] = None) -> int:
         return 2
 
     root = args.root.resolve()
-    lock = root / ".engineering" / "supervisor.lock"
     logs = root / ".engineering" / "supervisor-logs"
     deadline = time.monotonic() + args.max_minutes * 60
     child: Optional[subprocess.Popen] = None
@@ -138,14 +169,15 @@ def run(argv: Optional[List[str]] = None) -> int:
         raise Stop("interrupted by signal {}".format(signum), incomplete=True)
 
     try:
-        acquire_lock(lock)
+        lock_fd = acquire_lock(root / ".engineering" / "supervisor.lock")
     except Stop as stop:
         print("supervisor: " + stop.reason, file=sys.stderr)
         return 2
-    old_int = signal.signal(signal.SIGINT, on_signal)
-    old_term = signal.signal(signal.SIGTERM, on_signal)
+    handled = [signal.SIGINT, signal.SIGTERM, signal.SIGHUP]  # SIGHUP: terminal closed or ssh dropped
+    previous = {sig: signal.signal(sig, on_signal) for sig in handled}
     idle = 0
-    reason, incomplete = "", False
+    # Anything that is not a deliberate Stop (missing executable, corrupt graph) is an incomplete failure.
+    reason, incomplete, failure = "supervisor error (see traceback)", True, True
     try:
         for session in range(1, args.max_sessions + 1):
             if release_accepted(root):
@@ -170,46 +202,44 @@ def run(argv: Optional[List[str]] = None) -> int:
             env = dict(os.environ, **{CHILD_ENV: "1"})
             print("supervisor: session {}/{} ({} min left)".format(session, args.max_sessions, int(remaining // 60)))
             child = subprocess.Popen(
-                cmd, cwd=str(root), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+                cmd,
+                cwd=str(root),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,  # kept apart: a late warning must not hide the JSON result
+                text=True,
+                start_new_session=True,
             )
             try:
-                out, _ = child.communicate(timeout=remaining)
+                out, err = child.communicate(timeout=remaining)
             except subprocess.TimeoutExpired:
                 stop_child(child)
                 raise Stop("time budget exhausted during session {}".format(session), incomplete=True) from None
             rc, child = child.returncode, None
-            log_path.write_text(out or "", encoding="utf-8")
-            stop_reason = classify(rc, out or "")
+            log_path.write_text((out or "") + ("\n--- stderr ---\n" + err if err else ""), encoding="utf-8")
+            stop_reason = classify(rc, out or "", err or "")
             if stop_reason:
-                raise Stop(stop_reason, incomplete=True)
-            after = progress_marker(root)
-            idle = 0 if after != before else idle + 1
+                raise Stop(stop_reason, incomplete=True, failure=True)
+            idle = 0 if made_progress(root, before, progress_marker(root)) else idle + 1
             if idle >= 2:
-                raise Stop("two consecutive sessions without verified progress", incomplete=True)
+                raise Stop("two consecutive sessions without verified progress", incomplete=True, failure=True)
         raise Stop("session budget exhausted ({} sessions)".format(args.max_sessions), incomplete=True)
     except Stop as stop:
-        reason, incomplete = stop.reason, stop.incomplete
+        reason, incomplete, failure = stop.reason, stop.incomplete, stop.failure
     finally:
-        if child is not None and child.poll() is None:
-            stop_child(child)
-        signal.signal(signal.SIGINT, old_int)
-        signal.signal(signal.SIGTERM, old_term)
+        # Cleanup must finish: a second Ctrl-C here would otherwise skip the checkpoint and orphan the child.
+        for sig in handled:
+            signal.signal(sig, signal.SIG_IGN)
         try:
-            eng.refresh_checkpoint(root, "Supervisor stopped: " + (reason or "stopped"), incomplete)
+            if child is not None and child.poll() is None:
+                stop_child(child)
+            eng.refresh_checkpoint(root, "Supervisor stopped: " + reason, incomplete)
         finally:
-            lock.unlink(missing_ok=True)
+            os.close(lock_fd)  # releases the lock; the file stays (removing it would race a new holder)
+            for sig, old in previous.items():
+                signal.signal(sig, old)
     print("supervisor: stopped: " + reason)
-    return 0
-
-
-def stop_child(child: subprocess.Popen) -> None:
-    """Ask the child to stop, then force it; partial work stays in the working tree."""
-    child.terminate()
-    try:
-        child.wait(timeout=20)
-    except subprocess.TimeoutExpired:
-        child.kill()
-        child.wait()
+    return 1 if failure else 0
 
 
 if __name__ == "__main__":
