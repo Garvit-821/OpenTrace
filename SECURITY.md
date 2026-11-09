@@ -14,6 +14,8 @@ OpenTrace is pre-release. Only the latest commit on `main` receives fixes.
 
 OpenTrace is **self-hosted**. The operator controls the network, the hosts and who can reach the service.
 
+The table below lists the **design commitments for v0.1**. OpenTrace is pre-alpha and several of them are not implemented yet; [`.engineering/progress.md`](.engineering/progress.md) shows what exists today.
+
 | In scope | Notes |
 |---|---|
 | Authentication | First-run setup requires a one-time bootstrap token, and there are no default passwords. Sessions use HttpOnly SameSite cookies with CSRF protection. API keys are stored only as hashes. |
