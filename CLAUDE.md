@@ -2,6 +2,8 @@
 
 Self-hosted LLM behaviour evaluation and observability. The product baseline is `docs/PRD.md`. Clarifications that override it are in `docs/decisions.md`. The data model, flows and API live in `docs/architecture.md`. How work gets done: `docs/engineering-protocol.md`.
 
+Picking this up from someone else? Read `context.md` (what exists, rules that are easy to break) and `ROADMAP.md` (what is left, in order).
+
 ## Commands
 
 ```bash
