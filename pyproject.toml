@@ -1,0 +1,67 @@
+# Virtual workspace root (not itself a package). See docs/decisions.md D-002/D-003.
+[tool.uv.workspace]
+members = [
+    "packages/core",
+    "packages/adapters",
+    "packages/evaluators",
+    "packages/sdk",
+    "apps/server",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-timeout>=2.3",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["apps/web", ".local", "**/migrations/versions"]
+# tools/ runs under the system python3 (3.9) for fast hooks.
+per-file-target-version = { "tools/**" = "py39" }
+
+[tool.ruff.format]
+# Never rewrite code blocks inside Markdown: docs/PRD.md must stay byte-for-byte preserved.
+exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PT", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # multilingual fixtures and docs contain intentional non-ASCII text
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S108", "S603", "S607"]
+"tools/**" = ["S603", "S607", "UP"]  # tools/ stays Python 3.9 compatible for hooks
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+files = [
+    "packages/core/src",
+    "packages/adapters/src",
+    "packages/evaluators/src",
+    "packages/sdk/src",
+    "apps/server/src",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra --import-mode=importlib --strict-markers"
+pythonpath = ["tools"]
+testpaths = [
+    "packages/core/tests",
+    "packages/adapters/tests",
+    "packages/evaluators/tests",
+    "packages/sdk/tests",
+    "apps/server/tests",
+    "tests/engineering",
+]
+timeout = 300
+markers = [
+    "integration: needs PostgreSQL/Redis from tools/devservices.py",
+    "real_provider: talks to a real local model server (skipped when unavailable)",
+]

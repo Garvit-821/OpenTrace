@@ -1,0 +1,19 @@
+[project]
+name = "opentrace-llm"
+version = "0.1.0.dev0"
+description = "OpenTrace Python SDK and `opentrace` CLI for self-hosted LLM evaluation and observability."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "opentrace-core",
+    "httpx>=0.27",
+    "click>=8.1",
+]
+
+[tool.uv.sources]
+opentrace-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

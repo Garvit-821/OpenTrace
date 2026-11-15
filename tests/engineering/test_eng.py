@@ -3,37 +3,55 @@ import json
 import subprocess
 from pathlib import Path
 
+import eng
 import pytest
-
-from conftest import load_tool
-
-eng = load_tool("eng")
 
 
 def make_task(tid, milestone, deps=(), state="planned", paths=("src/a.py",), reqs=("R1",)):
     return {
-        "id": tid, "milestone": milestone, "title": tid, "requirements": list(reqs), "deliverable": "d",
-        "depends_on": list(deps), "acceptance": ["works"], "state": state, "owner": None,
-        "paths": list(paths), "verification": [], "evidence": None, "fingerprint": None,
-        "tested_revision": None, "review": {"status": "none", "findings": []}, "blockers": [], "next_action": None,
+        "id": tid,
+        "milestone": milestone,
+        "title": tid,
+        "requirements": list(reqs),
+        "deliverable": "d",
+        "depends_on": list(deps),
+        "acceptance": ["works"],
+        "state": state,
+        "owner": None,
+        "paths": list(paths),
+        "verification": [],
+        "evidence": None,
+        "fingerprint": None,
+        "tested_revision": None,
+        "review": {"status": "none", "findings": []},
+        "blockers": [],
+        "next_action": None,
     }
 
 
 def base_graph():
     return {
         "schema_version": 1,
-        "milestones": [{"id": "M0", "title": "zero", "depends_on": []},
-                       {"id": "M1", "title": "one", "depends_on": ["M0"]},
-                       {"id": "M2", "title": "two", "depends_on": ["M0"]}],
-        "requirements": [{"id": "R1", "text": "req one", "priority": "P0", "release": True},
-                         {"id": "R2", "text": "later", "priority": "P1", "release": False}],
+        "milestones": [
+            {"id": "M0", "title": "zero", "depends_on": []},
+            {"id": "M1", "title": "one", "depends_on": ["M0"]},
+            {"id": "M2", "title": "two", "depends_on": ["M0"]},
+        ],
+        "requirements": [
+            {"id": "R1", "text": "req one", "priority": "P0", "release": True},
+            {"id": "R2", "text": "later", "priority": "P1", "release": False},
+        ],
         "tasks": [make_task("M0-01", "M0"), make_task("M1-01", "M1", deps=["M0-01"])],
     }
 
 
 def write_evidence(root: Path, tid: str, **over):
-    ev = {"task": tid, "result": "pass", "checks": [{"command": "pytest", "exit_code": 0, "summary": "1 passed"}],
-          "review": {"reviewer": "self-review", "must_fix_open": 0, "findings": []}}
+    ev = {
+        "task": tid,
+        "result": "pass",
+        "checks": [{"command": "pytest", "exit_code": 0, "summary": "1 passed"}],
+        "review": {"reviewer": "self-review", "must_fix_open": 0, "findings": []},
+    }
     ev.update(over)
     path = root / ".engineering" / "evidence" / (tid + ".json")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -155,7 +173,9 @@ def test_accept_then_stale_then_invalidate(repo):
     evidence = write_evidence(repo, "M0-01")
     fp = eng.accept(g, "M0-01", repo)
     task = g["tasks"][0]
-    assert task["state"] == "accepted" and task["fingerprint"] == fp and fp.startswith("sha256:")
+    assert task["state"] == "accepted"
+    assert task["fingerprint"] == fp
+    assert fp.startswith("sha256:")
     assert json.loads(evidence.read_text())["fingerprint"] == fp
     assert eng.validate(g, repo) == []
     assert eng.stale_tasks(g, repo) == []
@@ -204,15 +224,20 @@ def test_reports_are_deterministic_and_count_release_requirements(repo):
     g = base_graph()
     assert eng.render_progress(g) == eng.render_progress(copy.deepcopy(g))
     progress = eng.render_progress(g)
-    assert "**Accepted tasks: 0/2**" in progress and "M0-01" in progress
+    assert "**Accepted tasks: 0/2**" in progress
+    assert "M0-01" in progress
     matrix = eng.render_requirements(g)
     assert "Release requirements met: 0/1." in matrix
-    assert "| R2 |" in matrix and "uncovered" in matrix
+    assert "| R2 |" in matrix
+    assert "uncovered" in matrix
 
 
 def test_checkpoint_records_next_action_and_git_state(repo):
     g = base_graph()
     (repo / "dirty.txt").write_text("x")
     text = eng.render_checkpoint(g, repo, "Implement M0-01", ["note one"], incomplete=True)
-    assert "Implement M0-01" in text and "INCOMPLETE" in text and "note one" in text
-    assert "init" in text and "1 uncommitted path(s)" in text
+    assert "Implement M0-01" in text
+    assert "INCOMPLETE" in text
+    assert "note one" in text
+    assert "init" in text
+    assert "1 uncommitted path(s)" in text
