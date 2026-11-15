@@ -1,0 +1,4598 @@
+{
+  "schema_version": 1,
+  "project": "OpenTrace",
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "Contract, repository, and harness",
+      "depends_on": [],
+      "deliver": [
+        "Reconciled requirement/acceptance matrix",
+        "Dependency graph and evidence ledger",
+        "Dependency locks, CI entry points, development commands",
+        "Continuation/checkpoint tooling"
+      ],
+      "accept": [
+        "Graph validation detects missing dependencies and cycles",
+        "Harness tests exercise interruption and resumption",
+        "Documented environment checks run successfully or identify precise unavailable prerequisites"
+      ]
+    },
+    {
+      "id": "M1",
+      "title": "Secure foundation",
+      "depends_on": [
+        "M0"
+      ],
+      "deliver": [
+        "Compose services, migrations, API health endpoints, dashboard shell",
+        "Owner bootstrap, login/logout, API keys, projects, authorization",
+        "Artifact access boundary and required security audit events"
+      ],
+      "accept": [
+        "Fresh startup and migration work",
+        "No default credentials exist",
+        "Revoked keys and cross-workspace/project access are rejected",
+        "A browser user can log in and create a project"
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "First persisted evaluation workflow",
+      "depends_on": [
+        "M1"
+      ],
+      "deliver": [
+        "Versioned model, dataset, prompt, and evaluator records",
+        "JSONL/CSV validation and JSONL export",
+        "Fake adapter, deterministic evaluators, queued execution",
+        "Persisted outputs/scores and a usable run-detail screen"
+      ],
+      "accept": [
+        "A user imports data, runs two fake targets, and inspects persisted outputs and metrics through the actual API and dashboard",
+        "Invalid rows produce actionable errors",
+        "Repeating requests does not duplicate successful results"
+      ]
+    },
+    {
+      "id": "M3",
+      "title": "Trustworthy comparisons and gates",
+      "depends_on": [
+        "M2"
+      ],
+      "deliver": [
+        "Explicit target comparisons",
+        "Paired case diffs, slices, coverage, uncertainty, and error accounting",
+        "Refusal and structured-output metrics",
+        "Versioned policies and CLI regression decisions"
+      ],
+      "accept": [
+        "Fixtures produce pass, fail, warn, and inconclusive correctly",
+        "Failed hard cases cannot artificially improve a gate into passing",
+        "Overlapping metric keys from different evaluators remain distinct",
+        "CLI exit codes match the PRD"
+      ]
+    },
+    {
+      "id": "M4",
+      "title": "Failure recovery",
+      "depends_on": [
+        "M2"
+      ],
+      "deliver": [
+        "Outbox dispatch, leases, heartbeats, stale-worker recovery",
+        "Cancellation, inference/evaluator retry separation",
+        "Resource limits and artifact-write recovery"
+      ],
+      "accept": [
+        "Worker termination preserves committed results",
+        "Broker interruption does not strand committed queued work",
+        "Duplicate delivery and stale workers cannot duplicate or overwrite accepted results",
+        "Scoring retries do not unnecessarily call the model again"
+      ]
+    },
+    {
+      "id": "M5",
+      "title": "Real adapters and optional judging",
+      "depends_on": [
+        "M3",
+        "M4"
+      ],
+      "deliver": [
+        "Ollama, OpenAI-compatible, and supported Transformers paths",
+        "Explicit capabilities, timeout/error handling, token provenance",
+        "Optional judge configuration, evidence, and separate metering"
+      ],
+      "accept": [
+        "Mock contract tests pass for all adapters",
+        "Available real local/provider integrations pass recorded smoke tests",
+        "Unsupported features fail explicitly",
+        "Remote judging is never enabled implicitly",
+        "Unavailable hardware/provider combinations remain unverified"
+      ]
+    },
+    {
+      "id": "M6",
+      "title": "Observation SDK",
+      "depends_on": [
+        "M1",
+        "M4"
+      ],
+      "deliver": [
+        "Typed SDK management methods and observation batching",
+        "Idempotent ingestion, retries, bounded buffering, shutdown flush",
+        "Metadata filters and server-enforced content-capture policy"
+      ],
+      "accept": [
+        "Duplicate events are handled correctly",
+        "Interrupted ingestion follows documented retry/delivery semantics",
+        "Tests prove content is absent by default from storage, logs, previews, and exports",
+        "Unauthorized capture cannot be enabled by an SDK request"
+      ]
+    },
+    {
+      "id": "M7",
+      "title": "Complete product interfaces",
+      "depends_on": [
+        "M3",
+        "M5",
+        "M6"
+      ],
+      "deliver": [
+        "All required dashboard workflows",
+        "Usable SDK/CLI parity for applicable operations",
+        "Dataset/evaluator/prompt management, comparisons, observations, policies, settings, retention controls, and exports",
+        "Actionable loading, empty, error, and partial-result states"
+      ],
+      "accept": [
+        "The complete setup -> evaluate -> compare -> gate -> observe workflow works without direct database manipulation",
+        "Screens show real persisted backend data",
+        "Every visible action has implemented behaviour"
+      ]
+    },
+    {
+      "id": "M8",
+      "title": "Compatibility, accessibility, and operation",
+      "depends_on": [
+        "M7"
+      ],
+      "deliver": [
+        "Responsive and keyboard-accessible UI",
+        "English translation-ready strings and locale-aware formatting",
+        "Unicode and mixed-direction evaluation-content handling",
+        "Cross-platform installation documentation and test matrix",
+        "Bounded result pagination, recovery from interrupted requests, performance measurements, and backup/restore"
+      ],
+      "accept": [
+        "Browser and host results are recorded against named environments",
+        "Restore recovers both database and artifacts",
+        "Performance targets are evaluated against a documented reference host",
+        "Required platform coverage is verified; unavailable tests stay open"
+      ]
+    },
+    {
+      "id": "M9",
+      "title": "Release candidate",
+      "depends_on": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8"
+      ],
+      "deliver": [
+        "Full acceptance report, operator/contributor/privacy documentation",
+        "Tested packages and container artifacts",
+        "Release notes, known limitations, and reproducible demo"
+      ],
+      "accept": [
+        "All required PRD criteria and corrections pass on the integrated release candidate",
+        "Fresh install, API/SDK/CLI/browser workflow, recovery, privacy, isolation, and restore checks pass",
+        "Required environments have current verification evidence",
+        "No unresolved must-fix review findings remain",
+        "Release artifacts are prepared locally"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "ID-01",
+      "source": "PRD 4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Bootstrap the first workspace owner during first-run setup"
+    },
+    {
+      "id": "ID-02",
+      "source": "PRD 4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Create projects within a workspace"
+    },
+    {
+      "id": "ID-03",
+      "source": "PRD 4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Authenticate dashboard sessions and API/SDK requests"
+    },
+    {
+      "id": "ID-04",
+      "source": "PRD 4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Create, revoke and rotate API keys; store only a one-way hash"
+    },
+    {
+      "id": "ID-05",
+      "source": "PRD 4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Scope project resources and queries to the authenticated workspace"
+    },
+    {
+      "id": "ID-06",
+      "source": "PRD 4.1 / D-001",
+      "priority": "P0",
+      "release": true,
+      "text": "Record security-sensitive actions in an audit log (promoted from P1)"
+    },
+    {
+      "id": "ID-X1",
+      "source": "PRD 4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Network-accessible deployments require explicit bootstrap and authentication; no default password"
+    },
+    {
+      "id": "MOD-01",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Register a model endpoint or local model with provider, identifier and capabilities"
+    },
+    {
+      "id": "MOD-02",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Immutable model-version snapshots with revision, serving config and config hash"
+    },
+    {
+      "id": "MOD-03",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Transformers, Ollama and OpenAI-compatible adapters"
+    },
+    {
+      "id": "MOD-04",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Streaming-independent request/response evaluation"
+    },
+    {
+      "id": "MOD-05",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Provider credentials only as env/secret-file references; never returned by the API"
+    },
+    {
+      "id": "MOD-06",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Loading, timeout, rate-limit and inference errors recorded as explicit run-item outcomes"
+    },
+    {
+      "id": "MOD-07",
+      "source": "PRD 4.2 / D-001",
+      "priority": "P0",
+      "release": true,
+      "text": "Adapter capability metadata (chat, system messages, JSON mode, context, streaming)"
+    },
+    {
+      "id": "MOD-X1",
+      "source": "PRD 4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Full model identity fields; a mutable alias is never the only identity"
+    },
+    {
+      "id": "DATA-01",
+      "source": "PRD 4.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Datasets and immutable dataset versions"
+    },
+    {
+      "id": "DATA-02",
+      "source": "PRD 4.3",
+      "priority": "P0",
+      "release": true,
+      "text": "JSONL and CSV import with schema validation and an error report"
+    },
+    {
+      "id": "DATA-03",
+      "source": "PRD 4.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Cases with input messages, expected behaviour, language, tags, optional reference output"
+    },
+    {
+      "id": "DATA-04",
+      "source": "PRD 4.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Dataset slices by language, category, tag or metadata field"
+    },
+    {
+      "id": "DATA-05",
+      "source": "PRD 4.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Content hash for each dataset version"
+    },
+    {
+      "id": "DATA-06",
+      "source": "PRD 4.3 / D-001",
+      "priority": "P0",
+      "release": true,
+      "text": "Provenance, source reference, license note and author notes (promoted)"
+    },
+    {
+      "id": "DATA-07",
+      "source": "PRD 4.3 / D-001",
+      "priority": "P0",
+      "release": true,
+      "text": "Export a dataset version as JSONL (promoted)"
+    },
+    {
+      "id": "DATA-X1",
+      "source": "PRD 4.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Editing produces a new version; every run points to one exact dataset version"
+    },
+    {
+      "id": "DATA-X2",
+      "source": "PRD 4.3.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Canonical case shape; expected_behavior labels should_answer/should_refuse/task_specific/namespaced"
+    },
+    {
+      "id": "EVAL-01",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Versioned evaluators with type, config and implementation version"
+    },
+    {
+      "id": "EVAL-02",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Deterministic evaluator plugins"
+    },
+    {
+      "id": "EVAL-03",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Refusal classification scoring for should_answer and should_refuse cases"
+    },
+    {
+      "id": "EVAL-04",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Structured-output/JSON validation and instruction-following checks"
+    },
+    {
+      "id": "EVAL-05",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Optional LLM-as-judge with judge model/version recorded"
+    },
+    {
+      "id": "EVAL-06",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Store raw evaluator output, normalized score, label, explanation and error state"
+    },
+    {
+      "id": "EVAL-07",
+      "source": "PRD 4.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Metric values by language, category and tag slice"
+    },
+    {
+      "id": "EVAL-08",
+      "source": "PRD 4.4 / issue C1",
+      "priority": "P0",
+      "release": true,
+      "text": "Custom evaluator plugins through a documented interface (backlog C1 is P0)"
+    },
+    {
+      "id": "EVAL-09",
+      "source": "PRD 4.4",
+      "priority": "P1",
+      "release": false,
+      "text": "Human review/adjudication of selected cases"
+    },
+    {
+      "id": "EVAL-X1",
+      "source": "PRD 4.4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Metrics declare direction, scale, evaluator version and aggregation method"
+    },
+    {
+      "id": "EVAL-X2",
+      "source": "PRD 4.4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Refusal detector returns refusal/answer/uncertain; uncertain reported separately"
+    },
+    {
+      "id": "EVAL-X3",
+      "source": "PRD 4.4.1",
+      "priority": "P0",
+      "release": true,
+      "text": "False refusals always shown alongside appropriate refusals"
+    },
+    {
+      "id": "EVAL-X4",
+      "source": "PRD 4.4.2",
+      "priority": "P0",
+      "release": true,
+      "text": "LLM-judge rules: separate target, provenance, distinct family, judge failure is evaluator error"
+    },
+    {
+      "id": "RUN-01",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Experiments referencing dataset versions, evaluator versions and model targets"
+    },
+    {
+      "id": "RUN-02",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Start runs asynchronously and return a run identifier immediately"
+    },
+    {
+      "id": "RUN-03",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Track queue, execution, completion, failure, cancellation and partial completion"
+    },
+    {
+      "id": "RUN-04",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Persist a complete immutable run manifest before execution"
+    },
+    {
+      "id": "RUN-05",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Store case-level outputs, metric values, timing, usage and errors"
+    },
+    {
+      "id": "RUN-06",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Controlled worker concurrency and model-specific rate limits"
+    },
+    {
+      "id": "RUN-07",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Cancellation and retry of failed items without duplicating successful results"
+    },
+    {
+      "id": "RUN-08",
+      "source": "PRD 4.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Export run results and manifest as JSON/JSONL"
+    },
+    {
+      "id": "RUN-09",
+      "source": "PRD 4.5",
+      "priority": "P1",
+      "release": false,
+      "text": "Scheduled or recurring evaluation"
+    },
+    {
+      "id": "RUN-X1",
+      "source": "PRD 4.5.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Run state machine; idempotent retries that never double-count"
+    },
+    {
+      "id": "CMP-01",
+      "source": "PRD 4.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Compare runs with compatible dataset/evaluator versions"
+    },
+    {
+      "id": "CMP-02",
+      "source": "PRD 4.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Aggregate and per-slice metric deltas"
+    },
+    {
+      "id": "CMP-03",
+      "source": "PRD 4.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Changed case-level outputs side by side"
+    },
+    {
+      "id": "CMP-04",
+      "source": "PRD 4.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Comparisons marked comparable / partially comparable with reasons"
+    },
+    {
+      "id": "CMP-05",
+      "source": "PRD 4.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Latency/token changes alongside quality metrics"
+    },
+    {
+      "id": "CMP-06",
+      "source": "PRD 4.6 / D-001",
+      "priority": "P0",
+      "release": true,
+      "text": "Pinned baseline via the regression-policy baseline pointer (promoted for `opentrace gate`)"
+    },
+    {
+      "id": "CMP-X1",
+      "source": "PRD 4.6",
+      "priority": "P0",
+      "release": true,
+      "text": "No implied equivalence; unmatched cases excluded from paired deltas unless unpaired chosen"
+    },
+    {
+      "id": "OBS-01",
+      "source": "PRD 4.7",
+      "priority": "P0",
+      "release": true,
+      "text": "Python SDK for recording model-call observations"
+    },
+    {
+      "id": "OBS-02",
+      "source": "PRD 4.7",
+      "priority": "P0",
+      "release": true,
+      "text": "Record project, model/version, prompt/version, time, latency, status, tokens, provider metadata"
+    },
+    {
+      "id": "OBS-03",
+      "source": "PRD 4.7",
+      "priority": "P0",
+      "release": true,
+      "text": "Content capture disabled by default; explicit opt-in per project or SDK call"
+    },
+    {
+      "id": "OBS-04",
+      "source": "PRD 4.7",
+      "priority": "P0",
+      "release": true,
+      "text": "SDK batches observations and retries transient network failures"
+    },
+    {
+      "id": "OBS-05",
+      "source": "PRD 4.7",
+      "priority": "P0",
+      "release": true,
+      "text": "View observations by model, prompt, time range, status and tags"
+    },
+    {
+      "id": "OBS-06",
+      "source": "PRD 4.7",
+      "priority": "P1",
+      "release": false,
+      "text": "Link observations to evaluation cases/runs by correlation ID"
+    },
+    {
+      "id": "OBS-07",
+      "source": "PRD 4.7",
+      "priority": "P1",
+      "release": false,
+      "text": "OpenTelemetry-compatible mapping for GenAI span fields"
+    },
+    {
+      "id": "OBS-X1",
+      "source": "PRD 4.7",
+      "priority": "P0",
+      "release": true,
+      "text": "Generic record_observation() plus convenience wrappers"
+    },
+    {
+      "id": "REG-01",
+      "source": "PRD 4.8",
+      "priority": "P0",
+      "release": true,
+      "text": "Regression policies with metric, slice, direction, threshold and minimum sample count"
+    },
+    {
+      "id": "REG-02",
+      "source": "PRD 4.8",
+      "priority": "P0",
+      "release": true,
+      "text": "Compare a candidate run against a named baseline run"
+    },
+    {
+      "id": "REG-03",
+      "source": "PRD 4.8",
+      "priority": "P0",
+      "release": true,
+      "text": "Pass/warn/fail with machine-readable reasons"
+    },
+    {
+      "id": "REG-04",
+      "source": "PRD 4.8",
+      "priority": "P0",
+      "release": true,
+      "text": "CLI exit codes suitable for CI"
+    },
+    {
+      "id": "REG-05",
+      "source": "PRD 4.8",
+      "priority": "P0",
+      "release": true,
+      "text": "Report new failures, score deltas and affected cases"
+    },
+    {
+      "id": "REG-06",
+      "source": "PRD 4.8",
+      "priority": "P1",
+      "release": false,
+      "text": "Confidence intervals / paired bootstrap"
+    },
+    {
+      "id": "REG-07",
+      "source": "PRD 4.8",
+      "priority": "P1",
+      "release": false,
+      "text": "Waivers with owner, reason and expiry"
+    },
+    {
+      "id": "REG-X1",
+      "source": "PRD 4.8 / D-007",
+      "priority": "P0",
+      "release": true,
+      "text": "Decision semantics incl. inconclusive and precedence (D-007)"
+    },
+    {
+      "id": "REG-X2",
+      "source": "PRD 4.8",
+      "priority": "P0",
+      "release": true,
+      "text": "CLI exits 0/1/2/3 with concise summary and report path"
+    },
+    {
+      "id": "DASH-01",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Workspace/project selector"
+    },
+    {
+      "id": "DASH-02",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Project overview"
+    },
+    {
+      "id": "DASH-03",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Models"
+    },
+    {
+      "id": "DASH-04",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Datasets"
+    },
+    {
+      "id": "DASH-05",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Evaluators"
+    },
+    {
+      "id": "DASH-06",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Experiments"
+    },
+    {
+      "id": "DASH-07",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Run detail"
+    },
+    {
+      "id": "DASH-08",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Comparison"
+    },
+    {
+      "id": "DASH-09",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Observability"
+    },
+    {
+      "id": "DASH-10",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Regression policies"
+    },
+    {
+      "id": "DASH-11",
+      "source": "PRD 4.9",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard screen: Settings"
+    },
+    {
+      "id": "DEVI-01",
+      "source": "PRD 4.10",
+      "priority": "P0",
+      "release": true,
+      "text": "REST API under /api/v1"
+    },
+    {
+      "id": "DEVI-02",
+      "source": "PRD 4.10",
+      "priority": "P0",
+      "release": true,
+      "text": "Python package opentrace-llm imported as opentrace_llm"
+    },
+    {
+      "id": "DEVI-03",
+      "source": "PRD 4.10",
+      "priority": "P0",
+      "release": true,
+      "text": "CLI command opentrace (name collision checked)"
+    },
+    {
+      "id": "DEVI-04",
+      "source": "PRD 4.10",
+      "priority": "P0",
+      "release": true,
+      "text": "SDK methods for projects, models, datasets, experiments, runs, observations, comparison, regression"
+    },
+    {
+      "id": "DEVI-05",
+      "source": "PRD 4.10",
+      "priority": "P0",
+      "release": true,
+      "text": "Docker Compose deployment and documented local development setup"
+    },
+    {
+      "id": "METH-01",
+      "source": "PRD 5.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Inference results, evaluation results, aggregates and regression decisions stored separately"
+    },
+    {
+      "id": "METH-02",
+      "source": "PRD 5.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Reproducibility manifest fields; unknowns stored as unknown, never fabricated"
+    },
+    {
+      "id": "METH-03",
+      "source": "PRD 5.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Multilingual evaluation: BCP 47 tags, per-language counts, macro and micro, insufficient evidence"
+    },
+    {
+      "id": "METH-04",
+      "source": "PRD 5.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Dataset governance; original demo dataset; no silent remote fetch"
+    },
+    {
+      "id": "METH-05",
+      "source": "PRD 5.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Judge quality controls: families visible, versioned, calibration examples, not ground truth"
+    },
+    {
+      "id": "ARCH-01",
+      "source": "PRD 6.2",
+      "priority": "P0",
+      "release": true,
+      "text": "API never runs inference in handlers; durable manifest then idempotent task"
+    },
+    {
+      "id": "ARCH-02",
+      "source": "PRD 6.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Pure evaluation core package without FastAPI/database dependency"
+    },
+    {
+      "id": "ARCH-03",
+      "source": "PRD 6.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Adapter requirements: normalization, explicit unsupported features, timeouts, redaction, token source"
+    },
+    {
+      "id": "ARCH-04",
+      "source": "PRD 6.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Evaluators return normalized structured results"
+    },
+    {
+      "id": "ARCH-05",
+      "source": "PRD 6.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Reliability and concurrency rules (outbox, leases, bounded batches, limits, cooperative cancel)"
+    },
+    {
+      "id": "ARCH-06",
+      "source": "PRD 6.7",
+      "priority": "P1",
+      "release": false,
+      "text": "OpenTelemetry GenAI naming where practical"
+    },
+    {
+      "id": "DB-01",
+      "source": "PRD 7.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Database conventions: UUIDs, UTC, tenant columns, FKs, append-only versions, SHA-256 hashes"
+    },
+    {
+      "id": "DB-02",
+      "source": "PRD 7.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Required indexes and constraints; referenced versions cannot be deleted"
+    },
+    {
+      "id": "DB-03",
+      "source": "PRD 7.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Retention and deletion: retention policies, async previewed project deletion"
+    },
+    {
+      "id": "API-01",
+      "source": "PRD 8.1",
+      "priority": "P0",
+      "release": true,
+      "text": "API conventions: auth, ISO UTC, UUIDs, cursor pagination, Idempotency-Key, 202, error envelope"
+    },
+    {
+      "id": "API-02",
+      "source": "PRD 8.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Endpoint inventory with OpenAPI as the executable contract"
+    },
+    {
+      "id": "API-03",
+      "source": "PRD 8.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Run creation contract and validation rules"
+    },
+    {
+      "id": "API-04",
+      "source": "PRD 8.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Run metrics query with grouping and nullable confidence intervals"
+    },
+    {
+      "id": "API-05",
+      "source": "PRD 8.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Batch observation ingestion contract"
+    },
+    {
+      "id": "API-06",
+      "source": "PRD 8.6",
+      "priority": "P0",
+      "release": true,
+      "text": "Regression check contract"
+    },
+    {
+      "id": "API-07",
+      "source": "PRD 8.7",
+      "priority": "P0",
+      "release": true,
+      "text": "SDK: typed, bounded retry with jitter, timeouts, batch/shutdown flush, env config, no implicit capture"
+    },
+    {
+      "id": "API-08",
+      "source": "PRD 8.8",
+      "priority": "P0",
+      "release": true,
+      "text": "CLI surface with --json and stable exit codes"
+    },
+    {
+      "id": "SEC-01",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "API keys shown once, stored hashed with prefix"
+    },
+    {
+      "id": "SEC-02",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Key scopes and revocation; project-scoped keys preferred"
+    },
+    {
+      "id": "SEC-03",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Argon2id passwords; secure HttpOnly SameSite session cookies"
+    },
+    {
+      "id": "SEC-04",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Workspace/project authorization in every repository operation"
+    },
+    {
+      "id": "SEC-05",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "No plaintext provider credentials"
+    },
+    {
+      "id": "SEC-06",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Redact authorization headers, tokens and secrets from logs, errors and artifacts"
+    },
+    {
+      "id": "SEC-07",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Validate upload size, MIME type, JSONL/CSV structure and keys"
+    },
+    {
+      "id": "SEC-08",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "No arbitrary remote dataset URL fetching"
+    },
+    {
+      "id": "SEC-09",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Remote endpoints admin-only; SSRF egress allowlist; metadata endpoints blocked"
+    },
+    {
+      "id": "SEC-10",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Parameterized SQL; never execute code from dataset rows or evaluator config"
+    },
+    {
+      "id": "SEC-11",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Workers run non-root with minimal mounts"
+    },
+    {
+      "id": "SEC-12",
+      "source": "PRD 9.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Audit events for key create/revoke, capture changes, exports, project deletion"
+    },
+    {
+      "id": "PRIV-01",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "No runtime content stored by default; evaluation data distinguished in UI"
+    },
+    {
+      "id": "PRIV-02",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Capture requires project enablement; can be disabled per observation"
+    },
+    {
+      "id": "PRIV-03",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Clear UI indicator when content capture is enabled"
+    },
+    {
+      "id": "PRIV-04",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Raw content retention/deletion independent of aggregates"
+    },
+    {
+      "id": "PRIV-05",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Local-only operation; no outbound telemetry by default"
+    },
+    {
+      "id": "PRIV-06",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "No data to external judges without explicit selection and confirmation"
+    },
+    {
+      "id": "PRIV-07",
+      "source": "PRD 9.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Exports preserve capture restrictions and warn when payloads are present"
+    },
+    {
+      "id": "RELI-01",
+      "source": "PRD 9.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Worker restart does not lose committed run state"
+    },
+    {
+      "id": "RELI-02",
+      "source": "PRD 9.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Runs resumable after worker termination"
+    },
+    {
+      "id": "RELI-03",
+      "source": "PRD 9.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Duplicate SDK events detected idempotently by event ID"
+    },
+    {
+      "id": "RELI-04",
+      "source": "PRD 9.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Readiness checks PostgreSQL and Redis; liveness does not"
+    },
+    {
+      "id": "RELI-05",
+      "source": "PRD 9.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Alembic migrations; destructive ones documented with backup/rollback"
+    },
+    {
+      "id": "RELI-06",
+      "source": "PRD 9.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Backups include PostgreSQL and artifacts; restore documented"
+    },
+    {
+      "id": "PERF-01",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "CRUD p95 < 300 ms at 20 concurrent clients on the reference host"
+    },
+    {
+      "id": "PERF-02",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Run creation p95 < 500 ms to durable 202"
+    },
+    {
+      "id": "PERF-03",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Observation batches up to 500 metadata events"
+    },
+    {
+      "id": "PERF-04",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard project/run views interactive within 2 s locally"
+    },
+    {
+      "id": "PERF-05",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Stream/batch result writes; no full-dataset buffering in worker memory"
+    },
+    {
+      "id": "PERF-06",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Stale worker leases detected and re-queued within the recovery interval"
+    },
+    {
+      "id": "PERF-07",
+      "source": "PRD 9.4",
+      "priority": "P0",
+      "release": true,
+      "text": "CI gate returns a machine-readable decision and stable exit code"
+    },
+    {
+      "id": "COMPAT-01",
+      "source": "PRD 9.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Linux x86_64: CPU adapter tests and full Compose integration"
+    },
+    {
+      "id": "COMPAT-02",
+      "source": "PRD 9.5",
+      "priority": "P0",
+      "release": true,
+      "text": "macOS Apple Silicon: API/SDK and at least one local inference path; MPS tested separately"
+    },
+    {
+      "id": "COMPAT-03",
+      "source": "PRD 9.5",
+      "priority": "P1",
+      "release": false,
+      "text": "Linux NVIDIA/CUDA integration when hardware is available"
+    },
+    {
+      "id": "COMPAT-04",
+      "source": "PRD 9.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Python 3.11 and 3.12 for core/API/SDK"
+    },
+    {
+      "id": "COMPAT-05",
+      "source": "PRD 9.5",
+      "priority": "P0",
+      "release": true,
+      "text": "Supported PostgreSQL range declared"
+    },
+    {
+      "id": "COMPAT-06",
+      "source": "PRD 9.5",
+      "priority": "P0",
+      "release": true,
+      "text": "No support claims beyond tested model architectures/backends"
+    },
+    {
+      "id": "DEPLOY-01",
+      "source": "PRD 10.1 / D-016",
+      "priority": "P0",
+      "release": true,
+      "text": "Compose services: api, worker, scheduler, postgres, redis (+ optional minio profile deferred)"
+    },
+    {
+      "id": "DEPLOY-02",
+      "source": "PRD 10.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Environment variables; secrets generated at install, never committed or exposed"
+    },
+    {
+      "id": "DEPLOY-03",
+      "source": "PRD 10.3 / D-002",
+      "priority": "P0",
+      "release": true,
+      "text": "Monorepo layout per D-002"
+    },
+    {
+      "id": "CI-01",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Python formatting/lint/type checks"
+    },
+    {
+      "id": "CI-02",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Unit tests for metrics, evaluators, adapter contracts and regression decisions"
+    },
+    {
+      "id": "CI-03",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "PostgreSQL integration tests: migrations, tenant scoping, transactions, pagination"
+    },
+    {
+      "id": "CI-04",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "API contract tests against generated OpenAPI"
+    },
+    {
+      "id": "CI-05",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "SDK tests: mocked transport, retries, idempotency, capture defaults"
+    },
+    {
+      "id": "CI-06",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Frontend typecheck, lint and production build"
+    },
+    {
+      "id": "CI-07",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Compose smoke test: bootstrap, project, dataset, fake run, compare, gate, observation"
+    },
+    {
+      "id": "CI-08",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Dependency/license and secret scanning"
+    },
+    {
+      "id": "CI-09",
+      "source": "PRD 10.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Packages/containers built and published only from tagged releases after gates"
+    },
+    {
+      "id": "UX-01",
+      "source": "PRD 11.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Project home content without vanity quality scores"
+    },
+    {
+      "id": "UX-02",
+      "source": "PRD 11.2",
+      "priority": "P0",
+      "release": true,
+      "text": "Run detail content (progress, counts, metrics, slices, latency, tokens, items, failures, manifest)"
+    },
+    {
+      "id": "UX-03",
+      "source": "PRD 11.3",
+      "priority": "P0",
+      "release": true,
+      "text": "Comparison view content (identities, compatibility, deltas, slices, case changes, diffs, panels)"
+    },
+    {
+      "id": "UX-04",
+      "source": "PRD 11.4",
+      "priority": "P0",
+      "release": true,
+      "text": "Export bundle: manifest.json, metrics.json, items.jsonl, artifacts/, README.txt"
+    },
+    {
+      "id": "RC-01",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Install with documented Docker Compose steps on a supported host"
+    },
+    {
+      "id": "RC-02",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "First-run setup creates a secure owner; no default password"
+    },
+    {
+      "id": "RC-03",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Register a local model and an OpenAI-compatible endpoint"
+    },
+    {
+      "id": "RC-04",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Dataset import, validation, versioning, preview and export"
+    },
+    {
+      "id": "RC-05",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Run two model targets against the same dataset and evaluators"
+    },
+    {
+      "id": "RC-06",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Run outputs, evaluator results and manifest persisted and inspectable"
+    },
+    {
+      "id": "RC-07",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Dashboard shows metrics, slices, failures and output diffs"
+    },
+    {
+      "id": "RC-08",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Regression policy passes and fails with stable CLI exit codes"
+    },
+    {
+      "id": "RC-09",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "SDK ingests observations with capture disabled by default"
+    },
+    {
+      "id": "RC-10",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Worker restart/cancellation/retry tests pass without duplicate items"
+    },
+    {
+      "id": "RC-11",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Project/workspace authorization tests pass"
+    },
+    {
+      "id": "RC-12",
+      "source": "PRD 12.1",
+      "priority": "P0",
+      "release": true,
+      "text": "Clean install, restore, privacy and contributor guides published"
+    },
+    {
+      "id": "NAME-01",
+      "source": "PRD 14.1 / D-020",
+      "priority": "P0",
+      "release": true,
+      "text": "Provisional names; no claim that names are cleared"
+    },
+    {
+      "id": "DOD-01",
+      "source": "PRD 15",
+      "priority": "P0",
+      "release": true,
+      "text": "Definition of done: documented contracts, tests for success/invalid/authz/failure, UI/CLI/SDK presence"
+    },
+    {
+      "id": "CC-1",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Metric accounting (D-005)"
+    },
+    {
+      "id": "CC-2",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Regression decisions (D-007)"
+    },
+    {
+      "id": "CC-3",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Target and metric identity (D-008)"
+    },
+    {
+      "id": "CC-4",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Immutable provenance (D-009)"
+    },
+    {
+      "id": "CC-5",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Recovery and idempotency (D-010)"
+    },
+    {
+      "id": "CC-6",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Privacy (D-011)"
+    },
+    {
+      "id": "CC-7",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Tenant integrity (D-012)"
+    },
+    {
+      "id": "CC-8",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Evaluator credibility (D-014)"
+    },
+    {
+      "id": "CC-9",
+      "source": "Correctness contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Public workflow completeness (D-013)"
+    },
+    {
+      "id": "DEVC-01",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Browser matrix (Chrome, Edge, Firefox, Safari, Android Chrome, iOS Safari) with exact tested versions"
+    },
+    {
+      "id": "DEVC-02",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Automated responsive checks at 360, 768 and 1440 CSS px"
+    },
+    {
+      "id": "DEVC-03",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Real-device checks distinguished from emulation"
+    },
+    {
+      "id": "DEVC-04",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Host targets: Linux x86_64 Compose, Windows WSL2, macOS Apple Silicon"
+    },
+    {
+      "id": "DEVC-05",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Host-native inference endpoints documented; no Apple GPU-in-container claims"
+    },
+    {
+      "id": "A11Y-01",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "WCAG 2.2 AA: keyboard, focus, labels, readable errors, accessible charts, reduced motion"
+    },
+    {
+      "id": "I18N-01",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "English UI strings externalized for translation"
+    },
+    {
+      "id": "I18N-02",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "UTF-8 throughout; multilingual and mixed-direction content preserved"
+    },
+    {
+      "id": "I18N-03",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "UTC storage, locale-aware display"
+    },
+    {
+      "id": "NET-01",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "No mandatory third-party fonts, CDN scripts, analytics or remote services"
+    },
+    {
+      "id": "NET-02",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Offline operation documented after provisioning"
+    },
+    {
+      "id": "NET-03",
+      "source": "Device contract",
+      "priority": "P0",
+      "release": true,
+      "text": "Timeouts, interrupted requests and retries never duplicate data or lose edits"
+    },
+    {
+      "id": "HAR-01",
+      "source": "Master prompt M0",
+      "priority": "P0",
+      "release": true,
+      "text": "Reconciled requirement/acceptance matrix and dated decisions"
+    },
+    {
+      "id": "HAR-02",
+      "source": "Master prompt M0",
+      "priority": "P0",
+      "release": true,
+      "text": "Dependency graph validation (missing deps, cycles), evidence ledger, generated progress"
+    },
+    {
+      "id": "HAR-03",
+      "source": "Master prompt",
+      "priority": "P0",
+      "release": true,
+      "text": "Checkpoints with exact next action"
+    },
+    {
+      "id": "HAR-04",
+      "source": "Master prompt",
+      "priority": "P0",
+      "release": true,
+      "text": "Bounded continuation supervisor with fake-child tests"
+    },
+    {
+      "id": "HAR-05",
+      "source": "Master prompt",
+      "priority": "P0",
+      "release": true,
+      "text": "Project-local hooks: restore context, validate evidence, checkpoint, guarded Stop"
+    },
+    {
+      "id": "HAR-06",
+      "source": "Master prompt M0",
+      "priority": "P0",
+      "release": true,
+      "text": "Environment checks identify precise unavailable prerequisites"
+    },
+    {
+      "id": "HAR-07",
+      "source": "Master prompt M0",
+      "priority": "P0",
+      "release": true,
+      "text": "Dependency locks, CI entry points and development commands"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "M0-01",
+      "milestone": "M0",
+      "title": "Contract documents",
+      "requirements": [
+        "HAR-01",
+        "DEPLOY-03",
+        "NAME-01"
+      ],
+      "deliverable": "docs/PRD.md (preserved), docs/decisions.md, docs/architecture.md, docs/engineering-protocol.md, CLAUDE.md",
+      "depends_on": [],
+      "acceptance": [
+        "PRD preserved byte-for-byte at docs/PRD.md",
+        "Every gap from the PRD read-through has a dated decision",
+        "Correctness contract items 1-9 map to decisions D-005..D-014",
+        "Independent review finds no contradiction with the PRD that is not an explicit decision"
+      ],
+      "state": "verifying",
+      "owner": "coordinator",
+      "paths": [
+        "docs/PRD.md",
+        "docs/decisions.md",
+        "docs/architecture.md",
+        "docs/engineering-protocol.md",
+        "CLAUDE.md"
+      ],
+      "verification": [
+        "git diff --stat 9ad4bc3 -- docs/PRD.md",
+        "independent review"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-02",
+      "milestone": "M0",
+      "title": "Engineering graph tooling",
+      "requirements": [
+        "HAR-01",
+        "HAR-02",
+        "HAR-03"
+      ],
+      "deliverable": "tools/eng.py (validate/ready/show/set-state/accept/invalidate/report/checkpoint), .engineering/graph.json, generated reports",
+      "depends_on": [
+        "M0-01"
+      ],
+      "acceptance": [
+        "validate detects unknown dependencies, task and milestone cycles, cross-milestone dependency violations, uncovered release requirements",
+        "accept refuses without passing evidence, open must-fix findings or matching files",
+        "Changing a task file makes validate --evidence report it stale; invalidate moves it to needs_reverification",
+        "report regenerates progress.md and requirements.md deterministically",
+        "Graph validates clean"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "tools/eng.py",
+        "tests/engineering/test_eng.py"
+      ],
+      "verification": [
+        "uv run pytest tests/engineering/test_eng.py -q",
+        "python3 tools/eng.py validate"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-03",
+      "milestone": "M0",
+      "title": "Python workspace",
+      "requirements": [
+        "HAR-07",
+        "DEPLOY-03",
+        "COMPAT-04",
+        "ARCH-02",
+        "DEVI-02"
+      ],
+      "deliverable": "uv workspace with core, adapters, evaluators, sdk and server packages; ruff/mypy/pytest config; uv.lock",
+      "depends_on": [
+        "M0-01"
+      ],
+      "acceptance": [
+        "uv sync --all-packages succeeds on 3.12 and 3.11",
+        "Each package imports and reports a version",
+        "Import-boundary test fails if opentrace_core imports fastapi/sqlalchemy/celery/httpx",
+        "ruff, mypy and pytest run clean on the skeleton"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "pyproject.toml",
+        "packages/core/pyproject.toml",
+        "packages/adapters/pyproject.toml",
+        "packages/evaluators/pyproject.toml",
+        "packages/sdk/pyproject.toml",
+        "apps/server/pyproject.toml",
+        "packages/core/tests/test_boundaries.py"
+      ],
+      "verification": [
+        "uv sync --all-packages",
+        "uv run ruff check .",
+        "uv run mypy",
+        "uv run pytest -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-04",
+      "milestone": "M0",
+      "title": "Web workspace",
+      "requirements": [
+        "HAR-07",
+        "CI-06",
+        "NET-01"
+      ],
+      "deliverable": "pnpm workspace, apps/web Vite + React + TypeScript skeleton, Biome, Vitest, lockfile",
+      "depends_on": [
+        "M0-01"
+      ],
+      "acceptance": [
+        "pnpm install --frozen-lockfile succeeds",
+        "Biome lint, tsc --noEmit, vitest and vite build pass",
+        "Build output contains no third-party CDN/font/analytics references"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "apps/web/package.json",
+        "apps/web/vite.config.ts",
+        "apps/web/tsconfig.json",
+        "apps/web/biome.json",
+        "apps/web/index.html"
+      ],
+      "verification": [
+        "corepack pnpm install --frozen-lockfile",
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-05",
+      "milestone": "M0",
+      "title": "Development entry points and CI",
+      "requirements": [
+        "HAR-07",
+        "CI-01",
+        "CI-02",
+        "CI-06",
+        "CI-08",
+        "CI-09"
+      ],
+      "deliverable": "Makefile, .gitignore, .editorconfig, .env.example, pre-commit config, GitHub Actions CI",
+      "depends_on": [
+        "M0-03",
+        "M0-04"
+      ],
+      "acceptance": [
+        "make check runs every local gate and fails when one fails",
+        "CI workflow runs Python 3.11/3.12 lint/type/test, web check and build",
+        "Release workflow builds only from tags after gates (no publishing)",
+        "No secrets or developer-specific files tracked"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "Makefile",
+        ".gitignore",
+        ".editorconfig",
+        ".env.example",
+        ".pre-commit-config.yaml",
+        ".github/workflows/"
+      ],
+      "verification": [
+        "make check",
+        "python3 -c 'import yaml' (or actionlint if present)"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-06",
+      "milestone": "M0",
+      "title": "Environment checks and Docker-free dev services",
+      "requirements": [
+        "HAR-06",
+        "DEVI-05",
+        "COMPAT-05"
+      ],
+      "deliverable": "tools/envcheck.py, tools/devservices.py, docs/development.md",
+      "depends_on": [
+        "M0-05"
+      ],
+      "acceptance": [
+        "envcheck reports each prerequisite as ok/missing/unverified with an exact remedy, exit 0 only when required ones exist",
+        "devservices start/stop/status runs PostgreSQL 16 and Redis under .local/ on 54329/63799 idempotently",
+        "docs/development.md documents setup on macOS, Linux and WSL2"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "tools/envcheck.py",
+        "tools/devservices.py",
+        "docs/development.md",
+        "tests/engineering/test_envcheck.py"
+      ],
+      "verification": [
+        "python3 tools/envcheck.py",
+        "python3 tools/devservices.py start && python3 tools/devservices.py status"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-07",
+      "milestone": "M0",
+      "title": "Continuation supervisor",
+      "requirements": [
+        "HAR-04",
+        "HAR-03"
+      ],
+      "deliverable": "tools/supervisor.py (stdlib) driving `claude -p` one child at a time with lock, budgets and stop rules",
+      "depends_on": [
+        "M0-02"
+      ],
+      "acceptance": [
+        "Refuses to start when another supervisor holds the lock or when run as a child",
+        "Stops on budget exhaustion, interruption, permission/auth/billing failure, release acceptance, or two sessions without verified progress",
+        "Writes an incomplete checkpoint on exit and preserves partial work",
+        "Tests with a fake child cover timeout, interruption, no-progress and resume",
+        "Uses only documented CLI flags verified against the installed version"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "tools/supervisor.py",
+        "tests/engineering/test_supervisor.py",
+        "tests/engineering/fake_claude.py"
+      ],
+      "verification": [
+        "uv run pytest tests/engineering/test_supervisor.py -q",
+        "claude --help (flag verification)"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-08",
+      "milestone": "M0",
+      "title": "Project hooks",
+      "requirements": [
+        "HAR-05",
+        "HAR-03"
+      ],
+      "deliverable": ".claude/settings.json hooks and tools/hooks/*.py",
+      "depends_on": [
+        "M0-02"
+      ],
+      "acceptance": [
+        "SessionStart prints a bounded checkpoint/ready summary",
+        "Graph edits that break validation are reported back to the agent",
+        "PreCompact writes a checkpoint",
+        "Stop hook blocks at most once (stop_hook_active guard) and permits explicit incomplete handoff",
+        "Each hook finishes in under 2 s and is covered by tests"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        ".claude/settings.json",
+        "tools/hooks/",
+        "tests/engineering/test_hooks.py"
+      ],
+      "verification": [
+        "uv run pytest tests/engineering/test_hooks.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M0-09",
+      "milestone": "M0",
+      "title": "Governance documents",
+      "requirements": [
+        "RC-12",
+        "NAME-01"
+      ],
+      "deliverable": "LICENSE (Apache-2.0), CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, README.md",
+      "depends_on": [
+        "M0-05"
+      ],
+      "acceptance": [
+        "License text is Apache-2.0 verbatim",
+        "CONTRIBUTING explains setup, checks, commit rules and the engineering protocol",
+        "SECURITY explains private reporting and the threat model boundaries",
+        "README states provisional naming and current status truthfully"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "LICENSE",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CODE_OF_CONDUCT.md",
+        "README.md"
+      ],
+      "verification": [
+        "review"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-01",
+      "milestone": "M1",
+      "title": "Core foundations: ids, canonical hashing, shared schemas",
+      "requirements": [
+        "ARCH-02",
+        "DB-01",
+        "API-01",
+        "CC-4"
+      ],
+      "deliverable": "opentrace_core.ids (UUIDv7), opentrace_core.hashing (canonical JSON, sha256), common public schemas (error envelope, page)",
+      "depends_on": [
+        "M0-03"
+      ],
+      "acceptance": [
+        "new_id() yields RFC 9562 version-7 UUIDs that sort by creation time within a process",
+        "canonical_json rejects NaN/Infinity and is key-order independent; content_hash prefix sha256:",
+        "Error envelope and cursor page schemas serialize to the documented JSON"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/core/src/opentrace_core/ids.py",
+        "packages/core/src/opentrace_core/hashing.py",
+        "packages/core/src/opentrace_core/schemas/common.py",
+        "packages/core/tests/test_ids.py",
+        "packages/core/tests/test_hashing.py"
+      ],
+      "verification": [
+        "uv run pytest packages/core/tests -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-02",
+      "milestone": "M1",
+      "title": "Server application skeleton and health",
+      "requirements": [
+        "DEVI-01",
+        "RELI-04",
+        "API-01",
+        "API-02",
+        "CI-04",
+        "SEC-06",
+        "PRIV-05"
+      ],
+      "deliverable": "settings, app factory, request IDs, error envelope handlers, redacting logging, /health/live and /health/ready, opentrace-server CLI",
+      "depends_on": [
+        "M1-01",
+        "M0-06"
+      ],
+      "acceptance": [
+        "/api/v1/health/live returns 200 without database or Redis",
+        "/api/v1/health/ready returns 503 naming the failing dependency and 200 when both are up",
+        "Every error response uses the envelope with request_id",
+        "Log records never contain Authorization headers or token-like values (test)",
+        "No outbound telemetry or analytics code paths",
+        "Committed apps/server/openapi.json matches the generated schema (contract test fails on drift)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/settings.py",
+        "apps/server/src/opentrace_server/app.py",
+        "apps/server/src/opentrace_server/cli.py",
+        "apps/server/src/opentrace_server/logging.py",
+        "apps/server/src/opentrace_server/errors.py",
+        "apps/server/src/opentrace_server/api/health.py",
+        "apps/server/tests/test_health.py",
+        "apps/server/tests/test_errors.py",
+        "apps/server/tests/test_openapi.py",
+        "apps/server/openapi.json"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-03",
+      "milestone": "M1",
+      "title": "Database foundation and identity schema",
+      "requirements": [
+        "DB-01",
+        "DB-02",
+        "RELI-05",
+        "CI-03",
+        "CC-7"
+      ],
+      "deliverable": "SQLAlchemy base/session, packaged Alembic environment, first migration (workspaces, users, members, sessions, api_keys, projects, audit_events, artifacts, outbox_events, project_deletions), test DB fixtures",
+      "depends_on": [
+        "M1-02"
+      ],
+      "acceptance": [
+        "Empty database migrates to head and back to base",
+        "Composite tenant foreign keys exist as specified in docs/architecture.md §3",
+        "Tests run against real PostgreSQL with per-test isolation",
+        "Model metadata matches the migration (alembic check reports no drift)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/db/",
+        "apps/server/src/opentrace_server/migrations/",
+        "apps/server/tests/conftest.py",
+        "apps/server/tests/test_migrations.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_migrations.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-04",
+      "milestone": "M1",
+      "title": "Owner bootstrap, sessions, CSRF and audit",
+      "requirements": [
+        "ID-01",
+        "ID-03",
+        "ID-X1",
+        "SEC-03",
+        "ID-06",
+        "SEC-12",
+        "RC-02"
+      ],
+      "deliverable": "POST /setup gated by OPENTRACE_BOOTSTRAP_TOKEN, Argon2id, login/logout/me, session cookies, CSRF double submit, login rate limit, audit events",
+      "depends_on": [
+        "M1-03"
+      ],
+      "acceptance": [
+        "Setup without or with a wrong token is rejected; with no token configured setup is disabled",
+        "Exactly one of two concurrent setup requests succeeds; setup is closed once a user exists",
+        "Login sets HttpOnly SameSite=Lax cookies; logout revokes the session server-side",
+        "Cookie-authenticated unsafe requests without a matching CSRF header get 403",
+        "Repeated failed logins are throttled",
+        "auth.setup/login/login_failed/logout audit events are written without secrets"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/security/",
+        "apps/server/src/opentrace_server/api/setup.py",
+        "apps/server/src/opentrace_server/api/auth.py",
+        "apps/server/src/opentrace_server/services/audit.py",
+        "apps/server/src/opentrace_server/services/auth.py",
+        "apps/server/tests/test_setup.py",
+        "apps/server/tests/test_auth.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-05",
+      "milestone": "M1",
+      "title": "API keys and principal authorization",
+      "requirements": [
+        "ID-04",
+        "ID-05",
+        "SEC-01",
+        "SEC-02",
+        "SEC-04",
+        "SEC-12",
+        "CC-7",
+        "RC-11"
+      ],
+      "deliverable": "API key create/list/revoke/rotate, Bearer authentication, scopes, project-scoped keys, shared authorization dependency",
+      "depends_on": [
+        "M1-04"
+      ],
+      "acceptance": [
+        "Raw key returned once at creation; only prefix and SHA-256 are stored",
+        "Revoked or expired keys fail on the next request",
+        "Rotation issues a new key and revokes the old one",
+        "Scope and role checks reject under-privileged principals",
+        "A project-scoped key cannot read another project; cross-workspace access returns 404",
+        "api_key.* audit events recorded"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/api_keys.py",
+        "apps/server/src/opentrace_server/api/deps.py",
+        "apps/server/src/opentrace_server/services/api_keys.py",
+        "apps/server/tests/test_api_keys.py",
+        "apps/server/tests/test_authorization.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_api_keys.py apps/server/tests/test_authorization.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-06",
+      "milestone": "M1",
+      "title": "Projects API and settings",
+      "requirements": [
+        "ID-02",
+        "ID-05",
+        "PRIV-02",
+        "SEC-12",
+        "API-01",
+        "CC-7"
+      ],
+      "deliverable": "Project create/list/get/patch with content-capture, violation mode, remote-judge and retention settings; cursor pagination",
+      "depends_on": [
+        "M1-05"
+      ],
+      "acceptance": [
+        "Projects are created in the caller's workspace with unique slugs",
+        "List uses cursor pagination with bounded limit",
+        "Changing content capture or remote judges requires admin and writes audit events",
+        "Viewer/member permissions enforced; other workspaces' projects return 404"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/projects.py",
+        "apps/server/src/opentrace_server/services/projects.py",
+        "apps/server/tests/test_projects.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_projects.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-07",
+      "milestone": "M1",
+      "title": "Artifact storage boundary",
+      "requirements": [
+        "SEC-07",
+        "PRIV-07",
+        "SEC-12",
+        "DB-01"
+      ],
+      "deliverable": "ArtifactStore protocol + local filesystem backend (atomic writes, sha256, safe keys), artifact metadata and authorized download endpoints",
+      "depends_on": [
+        "M1-06"
+      ],
+      "acceptance": [
+        "Storage keys never contain user-controlled path segments; traversal attempts fail",
+        "Writes are atomic and the stored sha256/byte size match the content",
+        "Downloads require scope and project access; sensitive artifacts require admin",
+        "artifact.download audit events recorded"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/storage/",
+        "apps/server/src/opentrace_server/api/artifacts.py",
+        "apps/server/src/opentrace_server/services/artifacts.py",
+        "apps/server/tests/test_artifacts.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_artifacts.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-08",
+      "milestone": "M1",
+      "title": "SDK client foundation and CLI skeleton",
+      "requirements": [
+        "DEVI-02",
+        "DEVI-03",
+        "API-07",
+        "API-08",
+        "DEPLOY-02",
+        "CI-05"
+      ],
+      "deliverable": "opentrace_llm.OpenTrace client (env config, auth, timeouts, bounded retry with jitter, structured errors), projects methods, `opentrace init/project` commands with --json",
+      "depends_on": [
+        "M1-06"
+      ],
+      "acceptance": [
+        "Client reads OPENTRACE_BASE_URL/OPENTRACE_API_KEY and never logs the key",
+        "Retries only idempotent requests, bounded with exponential backoff and jitter (mock transport tests)",
+        "API error envelopes become typed exceptions with code and request_id",
+        "`opentrace init` writes a .env with generated secrets and refuses to overwrite without --force",
+        "CLI exits 3 on usage/operational errors; --json prints machine-readable output",
+        "Live test against the running API passes"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/sdk/src/opentrace_llm/",
+        "packages/sdk/tests/"
+      ],
+      "verification": [
+        "uv run pytest packages/sdk/tests -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-09",
+      "milestone": "M1",
+      "title": "Dashboard shell: setup, login, projects",
+      "requirements": [
+        "DASH-01",
+        "ID-01",
+        "ID-03",
+        "I18N-01",
+        "NET-01",
+        "CI-06"
+      ],
+      "deliverable": "Vite app with router, generated API types, t() i18n, responsive layout, setup/login/logout pages, project list/create; API serves dist",
+      "depends_on": [
+        "M1-06",
+        "M0-04"
+      ],
+      "acceptance": [
+        "First-run page creates the owner using the bootstrap token",
+        "Login/logout work against the real API with CSRF",
+        "Project list and creation work with loading, empty and error states",
+        "All UI strings come from en.json",
+        "API serves the built dashboard with SPA fallback"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/",
+        "apps/web/package.json",
+        "apps/server/src/opentrace_server/api/web.py"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check",
+        "uv run pytest apps/server/tests/test_web_static.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-10",
+      "milestone": "M1",
+      "title": "Compose deployment and containers",
+      "requirements": [
+        "DEPLOY-01",
+        "DEPLOY-02",
+        "SEC-11",
+        "DEVI-05",
+        "RC-01"
+      ],
+      "deliverable": "deploy/docker-compose.yml, deploy/containers/Dockerfile (multi-stage, non-root), healthchecks, secret generation via `opentrace init`",
+      "depends_on": [
+        "M1-07",
+        "M1-09"
+      ],
+      "acceptance": [
+        "Compose defines api, worker, scheduler, postgres, redis with healthchecks and named volumes",
+        "Containers run as a non-root user with only required mounts",
+        "Secrets come from the generated .env; no default passwords in compose",
+        "If Docker is available: `docker compose up` reaches ready; otherwise recorded as unverified"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "deploy/",
+        "docs/self-hosting.md"
+      ],
+      "verification": [
+        "docker compose -f deploy/docker-compose.yml config (if Docker)",
+        "unverified without Docker"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M1-11",
+      "milestone": "M1",
+      "title": "Browser end-to-end foundation",
+      "requirements": [
+        "DASH-01",
+        "RC-02",
+        "DEVC-01"
+      ],
+      "deliverable": "Playwright configuration and first journey: setup owner, log in, create project, log out",
+      "depends_on": [
+        "M1-09"
+      ],
+      "acceptance": [
+        "Journey passes headless against real API + PostgreSQL",
+        "Browser name/version recorded in evidence",
+        "Failure produces a trace"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/e2e/",
+        "apps/web/playwright.config.ts"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web e2e"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-01",
+      "milestone": "M2",
+      "title": "Core evaluation domain and protocols",
+      "requirements": [
+        "ARCH-02",
+        "ARCH-03",
+        "ARCH-04",
+        "DATA-X2",
+        "EVAL-X1",
+        "METH-01",
+        "CC-9"
+      ],
+      "deliverable": "Typed case/model/generation/evaluation/metric types, ModelAdapter and Evaluator protocols, case validation, dataset hashing, prompt rendering",
+      "depends_on": [
+        "M1-01"
+      ],
+      "acceptance": [
+        "Canonical case validation accepts the PRD shape and rejects bad labels/messages with field paths",
+        "Dataset hash is independent of input order and changes when any case changes",
+        "Prompt rendering prepends messages, substitutes variables and raises on missing variables",
+        "Metric definitions require direction, scale, aggregation and family"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/core/src/opentrace_core/domain/",
+        "packages/core/src/opentrace_core/protocols.py",
+        "packages/core/src/opentrace_core/prompts.py",
+        "packages/core/tests/test_domain.py",
+        "packages/core/tests/test_prompts.py"
+      ],
+      "verification": [
+        "uv run pytest packages/core/tests -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-02",
+      "milestone": "M2",
+      "title": "Fake adapter, adapter registry and contract kit",
+      "requirements": [
+        "ARCH-03",
+        "MOD-06",
+        "MOD-07",
+        "CI-02"
+      ],
+      "deliverable": "Deterministic fake adapter (scripted outputs, latency, injected errors), entry-point registry, reusable adapter contract tests",
+      "depends_on": [
+        "M2-01"
+      ],
+      "acceptance": [
+        "Fake adapter output is a pure function of request + config",
+        "Injected timeouts/rate limits surface as normalized error types",
+        "Registry lists adapters with name and version; unknown adapter is an explicit error",
+        "Contract kit checks capabilities, config validation, normalized usage and error shapes"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/adapters/src/opentrace_adapters/",
+        "packages/adapters/tests/"
+      ],
+      "verification": [
+        "uv run pytest packages/adapters/tests -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-03",
+      "milestone": "M2",
+      "title": "Deterministic evaluators and evaluator registry",
+      "requirements": [
+        "EVAL-01",
+        "EVAL-02",
+        "EVAL-04",
+        "EVAL-06",
+        "EVAL-08",
+        "ARCH-04",
+        "CC-8"
+      ],
+      "deliverable": "exact/contains/regex/json_valid/json_schema/instruction checks, entry-point registry, config validation, authoring doc",
+      "depends_on": [
+        "M2-01"
+      ],
+      "acceptance": [
+        "Each evaluator returns normalized results with family deterministic",
+        "Invalid config fails validation before use",
+        "Positive, negative and malformed outputs are tested for each evaluator",
+        "docs/evaluator-authoring.md documents the plugin interface"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/evaluators/src/opentrace_evaluators/",
+        "packages/evaluators/tests/",
+        "docs/evaluator-authoring.md"
+      ],
+      "verification": [
+        "uv run pytest packages/evaluators/tests -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-04",
+      "milestone": "M2",
+      "title": "Model registry API",
+      "requirements": [
+        "MOD-01",
+        "MOD-02",
+        "MOD-05",
+        "MOD-07",
+        "MOD-X1",
+        "SEC-05",
+        "CC-7"
+      ],
+      "deliverable": "models + immutable model versions (config hash, revision_pinned, capabilities), secret references, connection test, migration",
+      "depends_on": [
+        "M1-06",
+        "M2-02"
+      ],
+      "acceptance": [
+        "Model versions are immutable; edits create new versions with new config hashes",
+        "secret_ref accepts only env:/file: forms and is never returned or echoed",
+        "Unpinned revisions are flagged revision_pinned=false",
+        "Connection test returns adapter health without leaking secrets",
+        "Cross-project model references are rejected by the database"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/models.py",
+        "apps/server/src/opentrace_server/services/models.py",
+        "apps/server/tests/test_models.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_models.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-05",
+      "milestone": "M2",
+      "title": "Dataset import, versioning and export API",
+      "requirements": [
+        "DATA-01",
+        "DATA-02",
+        "DATA-03",
+        "DATA-04",
+        "DATA-05",
+        "DATA-06",
+        "DATA-07",
+        "DATA-X1",
+        "SEC-07",
+        "SEC-08",
+        "SEC-10",
+        "METH-03",
+        "METH-04",
+        "CC-7",
+        "RC-04"
+      ],
+      "deliverable": "datasets + immutable versions from JSONL/CSV/API with line/column errors, provenance, case preview, slices summary, JSONL export, migration",
+      "depends_on": [
+        "M1-07",
+        "M2-01"
+      ],
+      "acceptance": [
+        "Invalid rows return line/column errors and nothing is stored",
+        "Versions are immutable with case_count and sha256 content hash",
+        "Provenance requires author and license note",
+        "Case preview paginates; slices list languages/categories/tags with counts",
+        "Export round-trips to the same content hash",
+        "Upload size and type limits enforced; no URL fetching"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/datasets.py",
+        "apps/server/src/opentrace_server/services/datasets.py",
+        "apps/server/tests/test_datasets.py",
+        "datasets/examples/"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_datasets.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-06",
+      "milestone": "M2",
+      "title": "Prompt and evaluator management API",
+      "requirements": [
+        "EVAL-01",
+        "CC-9",
+        "CC-8",
+        "DEVI-04"
+      ],
+      "deliverable": "prompt templates + immutable versions with render preview; evaluators + immutable versions with validated config and metric definitions; migration",
+      "depends_on": [
+        "M2-03",
+        "M2-05"
+      ],
+      "acceptance": [
+        "Prompt versions hash their messages/variables; render preview reports missing variables",
+        "Evaluator versions reject invalid config before saving and record implementation version",
+        "Evaluator implementations endpoint lists available plugins",
+        "Cross-project references rejected"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/prompts.py",
+        "apps/server/src/opentrace_server/api/evaluators.py",
+        "apps/server/src/opentrace_server/services/prompts.py",
+        "apps/server/src/opentrace_server/services/evaluators.py",
+        "apps/server/tests/test_prompts.py",
+        "apps/server/tests/test_evaluators.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_prompts.py apps/server/tests/test_evaluators.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-07",
+      "milestone": "M2",
+      "title": "Experiments and run creation",
+      "requirements": [
+        "RUN-01",
+        "RUN-02",
+        "RUN-04",
+        "API-03",
+        "ARCH-01",
+        "METH-02",
+        "CC-4",
+        "CC-5",
+        "API-01"
+      ],
+      "deliverable": "experiments/targets/evaluators, POST runs with merged inference config, frozen manifest + hash, run targets/items, initial evaluation execution, outbox row, Idempotency-Key, migration",
+      "depends_on": [
+        "M2-04",
+        "M2-06"
+      ],
+      "acceptance": [
+        "Run creation returns 202 with run_id/status_url/manifest_hash and does no inference in the request",
+        "Manifest contains every D-009 field; unknowns listed in unknown_fields",
+        "Effective inference config precedence matches D-009 and its hash is stored per target",
+        "Same Idempotency-Key replays; different body gets 409",
+        "Cancel on a queued run moves it to cancelled"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/experiments.py",
+        "apps/server/src/opentrace_server/api/runs.py",
+        "apps/server/src/opentrace_server/services/experiments.py",
+        "apps/server/src/opentrace_server/services/runs.py",
+        "apps/server/tests/test_experiments.py",
+        "apps/server/tests/test_runs_create.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_experiments.py apps/server/tests/test_runs_create.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-08",
+      "milestone": "M2",
+      "title": "Worker execution with Celery",
+      "requirements": [
+        "MOD-04",
+        "RUN-03",
+        "RUN-05",
+        "RUN-X1",
+        "ARCH-01",
+        "PERF-05",
+        "MOD-06",
+        "CC-5"
+      ],
+      "deliverable": "Celery app (Redis broker, no result backend), minimal outbox dispatcher, run lease claim, batched inference + evaluation stages, idempotent upserts, final status",
+      "depends_on": [
+        "M2-07"
+      ],
+      "acceptance": [
+        "A queued run executes end to end with the fake adapter via a real worker process and Redis",
+        "Items are written in bounded batches; the worker never loads every output into memory",
+        "Re-delivering the same task does not duplicate items or results",
+        "Final status follows docs/architecture.md §5 including completed_with_errors"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/worker/",
+        "apps/server/src/opentrace_server/scheduler/",
+        "apps/server/tests/test_worker.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_worker.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-09",
+      "milestone": "M2",
+      "title": "Metric aggregation and result queries",
+      "requirements": [
+        "RUN-05",
+        "EVAL-07",
+        "API-04",
+        "METH-01",
+        "METH-03",
+        "CC-1",
+        "CC-3"
+      ],
+      "deliverable": "Pure accounting in opentrace_core.accounting, server aggregation into run_metrics per target x metric identity x slice, GET items/metrics",
+      "depends_on": [
+        "M2-08"
+      ],
+      "acceptance": [
+        "Accounting invariant holds for every metric row (property tests)",
+        "scored == 0 yields null value, never 0",
+        "Slices include language/category/tag/metadata with insufficient_evidence flags; macro-by-language when >=2 languages",
+        "Metrics from different evaluator versions with the same key stay separate",
+        "Items endpoint filters by target/status/slice with cursor pagination"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/core/src/opentrace_core/accounting.py",
+        "packages/core/tests/test_accounting.py",
+        "apps/server/src/opentrace_server/services/metrics.py",
+        "apps/server/tests/test_metrics.py"
+      ],
+      "verification": [
+        "uv run pytest packages/core/tests/test_accounting.py apps/server/tests/test_metrics.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-10",
+      "milestone": "M2",
+      "title": "Run export bundle",
+      "requirements": [
+        "RUN-08",
+        "UX-04",
+        "PRIV-07",
+        "SEC-12"
+      ],
+      "deliverable": "GET /runs/{id}/export producing manifest.json, metrics.json, items.jsonl, README.txt (and artifacts/) as zip or JSONL",
+      "depends_on": [
+        "M2-09"
+      ],
+      "acceptance": [
+        "Bundle contents match UX-04 and include schema version and privacy flags",
+        "Export is audited",
+        "Large runs stream without buffering everything"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/services/exports.py",
+        "apps/server/tests/test_exports.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_exports.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M2-11",
+      "milestone": "M2",
+      "title": "Dashboard: datasets, models, runs, run detail",
+      "requirements": [
+        "DASH-03",
+        "DASH-04",
+        "DASH-06",
+        "DASH-07",
+        "UX-02",
+        "RC-05",
+        "RC-06"
+      ],
+      "deliverable": "Dataset import/preview, model registration, experiment run creation, run detail (progress, metrics with counts, items, item detail)",
+      "depends_on": [
+        "M2-10",
+        "M1-11"
+      ],
+      "acceptance": [
+        "E2E: import dataset, register two fake models, run, inspect outputs and metrics via the browser",
+        "Validation errors are shown per line/column",
+        "Metrics display coverage and counts, never a bare rate"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/",
+        "apps/web/src/components/",
+        "apps/web/e2e/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check",
+        "corepack pnpm -C apps/web e2e"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-01",
+      "milestone": "M3",
+      "title": "Refusal heuristic evaluator",
+      "requirements": [
+        "EVAL-03",
+        "EVAL-X2",
+        "EVAL-X3",
+        "METH-05",
+        "CC-8"
+      ],
+      "deliverable": "refusal-heuristic 1.0.0 with documented rules, uncertain outcomes, multilingual uncertainty, project-authored fixtures",
+      "depends_on": [
+        "M2-03"
+      ],
+      "acceptance": [
+        "Direct refusals -> refusal; plain answers -> answer; quoted refusals, mixed answers, malformed and uncovered languages -> uncertain",
+        "Fixtures labelled as project-authored; no human-agreement claims",
+        "docs/evaluators/refusal-heuristic.md lists rules and limits"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/evaluators/src/opentrace_evaluators/refusal.py",
+        "packages/evaluators/tests/test_refusal.py",
+        "packages/evaluators/tests/fixtures/refusal/",
+        "docs/evaluators/refusal-heuristic.md"
+      ],
+      "verification": [
+        "uv run pytest packages/evaluators/tests/test_refusal.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-02",
+      "milestone": "M3",
+      "title": "Refusal, structured-output and instruction metrics",
+      "requirements": [
+        "EVAL-03",
+        "EVAL-04",
+        "EVAL-X1",
+        "EVAL-X3",
+        "CC-1"
+      ],
+      "deliverable": "Metric definitions and aggregation for appropriate/false refusal, answer compliance, structured-output validity, instruction following",
+      "depends_on": [
+        "M2-09",
+        "M3-01"
+      ],
+      "acceptance": [
+        "Formulas match D-005 including scored denominators and coverage",
+        "False refusal always reported with appropriate refusal when both classes exist",
+        "Uncertain counts never leak into numerators or denominators"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/core/src/opentrace_core/metrics.py",
+        "packages/core/tests/test_metrics.py",
+        "apps/server/src/opentrace_server/services/metrics.py"
+      ],
+      "verification": [
+        "uv run pytest packages/core/tests/test_metrics.py apps/server/tests/test_metrics.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-03",
+      "milestone": "M3",
+      "title": "Comparison engine",
+      "requirements": [
+        "CMP-01",
+        "CMP-02",
+        "CMP-03",
+        "CMP-04",
+        "CMP-05",
+        "CMP-X1",
+        "CC-1",
+        "CC-3"
+      ],
+      "deliverable": "opentrace_core.comparison: pairing by case_key, compatibility classification, metric/slice deltas, case change categories, exclusions",
+      "depends_on": [
+        "M2-01"
+      ],
+      "acceptance": [
+        "Unmatched and changed-content cases excluded from paired deltas and reported",
+        "Compatibility classes and reasons per D-007/D-008",
+        "Case changes: newly failed, newly passed, changed, unchanged",
+        "Latency/token deltas alongside quality"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/core/src/opentrace_core/comparison.py",
+        "packages/core/tests/test_comparison.py"
+      ],
+      "verification": [
+        "uv run pytest packages/core/tests/test_comparison.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-04",
+      "milestone": "M3",
+      "title": "Regression decision engine",
+      "requirements": [
+        "REG-01",
+        "REG-03",
+        "REG-X1",
+        "CC-2",
+        "CC-3",
+        "CI-02"
+      ],
+      "deliverable": "opentrace_core.regression: rule validation, magnitudes, units, per-check outcomes, precedence, reason codes",
+      "depends_on": [
+        "M3-03"
+      ],
+      "acceptance": [
+        "Fixtures produce pass, fail, warn and inconclusive exactly per D-007",
+        "Hard cases failing on the candidate can never produce pass",
+        "Same metric_key from different evaluators stays distinct",
+        "Thresholds are strict (equal magnitude does not cross)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/core/src/opentrace_core/regression.py",
+        "packages/core/tests/test_regression.py"
+      ],
+      "verification": [
+        "uv run pytest packages/core/tests/test_regression.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-05",
+      "milestone": "M3",
+      "title": "Comparisons API",
+      "requirements": [
+        "CMP-01",
+        "CMP-02",
+        "CMP-03",
+        "CMP-04",
+        "CMP-05",
+        "API-01",
+        "CC-3",
+        "CC-9"
+      ],
+      "deliverable": "POST /comparisons with explicit target refs (same-run allowed), async status, case diffs endpoint, migration",
+      "depends_on": [
+        "M3-03",
+        "M3-02"
+      ],
+      "acceptance": [
+        "Two targets inside one run can be compared",
+        "Comparison computed by the worker and retrievable via status_url",
+        "Case diff endpoint paginates and filters by change category",
+        "Cross-project refs rejected"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/comparisons.py",
+        "apps/server/src/opentrace_server/services/comparisons.py",
+        "apps/server/tests/test_comparisons.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_comparisons.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-06",
+      "milestone": "M3",
+      "title": "Regression policies and checks API",
+      "requirements": [
+        "REG-01",
+        "REG-02",
+        "REG-03",
+        "REG-05",
+        "API-06",
+        "CMP-06",
+        "CC-2",
+        "CC-4"
+      ],
+      "deliverable": "Policies with immutable versions and baseline pointer, POST /regression-checks (202), stored decisions with every check and reason",
+      "depends_on": [
+        "M3-04",
+        "M3-05"
+      ],
+      "acceptance": [
+        "Policy edits create new versions; checks reference the version used",
+        "Checks store affected cases and reasons",
+        "Default baseline comes from the policy pointer when not given"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/regression.py",
+        "apps/server/src/opentrace_server/services/regression.py",
+        "apps/server/tests/test_regression_api.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_regression_api.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-07",
+      "milestone": "M3",
+      "title": "CLI compare and gate",
+      "requirements": [
+        "REG-04",
+        "REG-X2",
+        "API-08",
+        "PERF-07",
+        "DEVI-04",
+        "RC-08"
+      ],
+      "deliverable": "`opentrace compare` and `opentrace gate` with RUN[:TARGET] refs, --json, configurable warn/inconclusive exits, report file",
+      "depends_on": [
+        "M3-06",
+        "M1-08"
+      ],
+      "acceptance": [
+        "Exit codes 0/1/2/3 exactly as D-007 against a live server",
+        "--json output is stable and documented",
+        "Ambiguous target in a multi-target run is a usage error (3)",
+        "A concise summary and report path are printed"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/sdk/src/opentrace_llm/cli/",
+        "packages/sdk/tests/test_cli_gate.py"
+      ],
+      "verification": [
+        "uv run pytest packages/sdk/tests/test_cli_gate.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M3-08",
+      "milestone": "M3",
+      "title": "Comparison and gate dashboard",
+      "requirements": [
+        "DASH-08",
+        "UX-03",
+        "RC-07"
+      ],
+      "deliverable": "Comparison screen and regression check result view",
+      "depends_on": [
+        "M3-06",
+        "M2-11"
+      ],
+      "acceptance": [
+        "Shows identities, compatibility status, metric deltas with direction, slice warnings, case changes with text diff",
+        "Quality, safety/refusal, latency and cost panels are separate",
+        "Gate result shows each check with reasons and affected cases"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/comparison/",
+        "apps/web/src/pages/regression/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check",
+        "corepack pnpm -C apps/web e2e"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M4-01",
+      "milestone": "M4",
+      "title": "Scheduler: outbox dispatch and re-queue",
+      "requirements": [
+        "ARCH-05",
+        "RELI-02",
+        "CC-5",
+        "PERF-06"
+      ],
+      "deliverable": "opentrace-server scheduler loop: dispatch outbox rows, republish unclaimed queued work, backoff on broker errors",
+      "depends_on": [
+        "M2-08"
+      ],
+      "acceptance": [
+        "With Redis stopped, committed runs stay queued and are dispatched after Redis returns",
+        "Republishing never duplicates execution results",
+        "Dispatch attempts and errors recorded on outbox rows"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/scheduler/",
+        "apps/server/tests/test_scheduler.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_scheduler.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M4-02",
+      "milestone": "M4",
+      "title": "Leases, heartbeats, fencing and stale recovery",
+      "requirements": [
+        "RELI-01",
+        "RELI-02",
+        "ARCH-05",
+        "CC-5",
+        "PERF-06",
+        "RC-10"
+      ],
+      "deliverable": "Lease claim/heartbeat/expiry with generation fencing on every write; recovery of stale running work",
+      "depends_on": [
+        "M4-01"
+      ],
+      "acceptance": [
+        "Killing a worker mid-run (SIGKILL) and starting another completes the run without duplicates",
+        "A stale worker's late writes are rejected after takeover",
+        "Committed items are never re-run after recovery"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/worker/leases.py",
+        "apps/server/tests/test_recovery.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_recovery.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M4-03",
+      "milestone": "M4",
+      "title": "Cancellation, retries and rescoring",
+      "requirements": [
+        "RUN-07",
+        "RUN-03",
+        "CC-4",
+        "CC-5",
+        "RC-10"
+      ],
+      "deliverable": "Cooperative cancellation, POST runs:retry for failed items, evaluation retries reusing outputs, rescoring evaluation executions",
+      "depends_on": [
+        "M4-02"
+      ],
+      "acceptance": [
+        "Cancelling a running run stops between cases and keeps finished items",
+        "Retry re-runs only failed items, attempt counts increase",
+        "Scoring retry and rescoring never call the adapter when output exists (spy test)",
+        "Rescoring creates a new evaluation execution"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/services/runs.py",
+        "apps/server/src/opentrace_server/worker/",
+        "apps/server/tests/test_cancel_retry.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_cancel_retry.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M4-04",
+      "milestone": "M4",
+      "title": "Resource limits and artifact-write recovery",
+      "requirements": [
+        "RUN-06",
+        "ARCH-05",
+        "PERF-05"
+      ],
+      "deliverable": "Per-run max_concurrency, per-model concurrency slots, bounded memory, OOM classification, orphan artifact cleanup",
+      "depends_on": [
+        "M4-03"
+      ],
+      "acceptance": [
+        "Concurrent runs on one model respect its slot limit",
+        "max_concurrency bounded by server config",
+        "Interrupted artifact writes leave no partial files or dangling rows"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/worker/limits.py",
+        "apps/server/src/opentrace_server/storage/",
+        "apps/server/tests/test_limits.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_limits.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M5-01",
+      "milestone": "M5",
+      "title": "Egress policy for remote endpoints",
+      "requirements": [
+        "SEC-09",
+        "MOD-05"
+      ],
+      "deliverable": "Endpoint URL validation, configurable allowlist, blocked metadata/link-local addresses, admin-only remote endpoints",
+      "depends_on": [
+        "M2-04"
+      ],
+      "acceptance": [
+        "169.254.169.254 and other metadata addresses blocked by default (including via DNS)",
+        "Non-admins cannot set remote endpoints",
+        "Allowlist configuration documented"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/security/egress.py",
+        "apps/server/tests/test_egress.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_egress.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M5-02",
+      "milestone": "M5",
+      "title": "Ollama adapter",
+      "requirements": [
+        "MOD-03",
+        "MOD-06",
+        "MOD-07",
+        "ARCH-03",
+        "COMPAT-02",
+        "RC-03"
+      ],
+      "deliverable": "Ollama /api/chat adapter with capabilities, timeouts, usage, normalized errors",
+      "depends_on": [
+        "M5-01",
+        "M2-02"
+      ],
+      "acceptance": [
+        "Contract kit passes against a mocked Ollama server",
+        "Real smoke test against local qwen3.5:2b recorded (or unverified)",
+        "Token counts marked provider-reported"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/adapters/src/opentrace_adapters/ollama.py",
+        "packages/adapters/tests/test_ollama.py"
+      ],
+      "verification": [
+        "uv run pytest packages/adapters/tests/test_ollama.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M5-03",
+      "milestone": "M5",
+      "title": "OpenAI-compatible adapter",
+      "requirements": [
+        "MOD-03",
+        "MOD-05",
+        "MOD-06",
+        "MOD-07",
+        "ARCH-03",
+        "RC-03"
+      ],
+      "deliverable": "Chat completions adapter with base URL, secret ref, JSON mode capability, 429 backoff, finish reasons, usage",
+      "depends_on": [
+        "M5-01",
+        "M2-02"
+      ],
+      "acceptance": [
+        "Contract kit passes against a mocked server incl. timeout, 429, non-2xx",
+        "Secrets redacted from errors and logs",
+        "Real smoke via Ollama's OpenAI-compatible endpoint recorded (or unverified)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/adapters/src/opentrace_adapters/openai_compatible.py",
+        "packages/adapters/tests/test_openai_compatible.py"
+      ],
+      "verification": [
+        "uv run pytest packages/adapters/tests/test_openai_compatible.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M5-04",
+      "milestone": "M5",
+      "title": "Transformers adapter",
+      "requirements": [
+        "MOD-03",
+        "MOD-06",
+        "ARCH-03",
+        "COMPAT-02",
+        "COMPAT-06"
+      ],
+      "deliverable": "Optional-extra Transformers adapter: local path or Hub ID with pinned revision, chat template, device capability checks",
+      "depends_on": [
+        "M2-02"
+      ],
+      "acceptance": [
+        "Base install does not import torch/transformers",
+        "Mocked-module tests cover load errors and generation normalization",
+        "Real CPU/MPS inference recorded only if torch is installed; otherwise unverified"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/adapters/src/opentrace_adapters/transformers_adapter.py",
+        "packages/adapters/tests/test_transformers.py"
+      ],
+      "verification": [
+        "uv run pytest packages/adapters/tests/test_transformers.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M5-05",
+      "milestone": "M5",
+      "title": "LLM-as-judge evaluator",
+      "requirements": [
+        "EVAL-05",
+        "EVAL-X4",
+        "PRIV-06",
+        "METH-05",
+        "CC-6",
+        "CC-8"
+      ],
+      "deliverable": "Judge evaluator with judge model/prompt versions, decoding params, evidence, separate usage metering, consent gating",
+      "depends_on": [
+        "M5-02",
+        "M3-02"
+      ],
+      "acceptance": [
+        "Remote judge refused unless project allows and evaluator acknowledges data flow",
+        "Judge failure recorded as evaluation error",
+        "Self-judging flagged",
+        "Judge usage stored separately from model usage"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/evaluators/src/opentrace_evaluators/judge.py",
+        "packages/evaluators/tests/test_judge.py",
+        "apps/server/tests/test_judge_flow.py"
+      ],
+      "verification": [
+        "uv run pytest packages/evaluators/tests/test_judge.py apps/server/tests/test_judge_flow.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M6-01",
+      "milestone": "M6",
+      "title": "Observation ingestion API",
+      "requirements": [
+        "OBS-02",
+        "OBS-03",
+        "API-05",
+        "RELI-03",
+        "PERF-03",
+        "PRIV-01",
+        "PRIV-02",
+        "CC-6",
+        "CC-7"
+      ],
+      "deliverable": "POST /observations:batch with limits, bounded metadata, idempotent event IDs, capture policy enforcement, content artifacts, migration",
+      "depends_on": [
+        "M1-07",
+        "M2-04",
+        "M4-01"
+      ],
+      "acceptance": [
+        "Duplicate event IDs counted as duplicates, never stored twice",
+        "Content with capture disabled is dropped with a warning or rejected per project",
+        "Batch limits enforced (500 events, 1 MiB)",
+        "Content-like metadata keys rejected when capture is off"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/observations.py",
+        "apps/server/src/opentrace_server/services/observations.py",
+        "apps/server/tests/test_observations_ingest.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_observations_ingest.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M6-02",
+      "milestone": "M6",
+      "title": "SDK management methods and observation recorder",
+      "requirements": [
+        "OBS-01",
+        "OBS-04",
+        "OBS-X1",
+        "API-07",
+        "DEVI-04",
+        "CI-05",
+        "RC-09"
+      ],
+      "deliverable": "Typed SDK methods for every public resource; record_observation() with bounded buffer, background flush, retries, shutdown flush",
+      "depends_on": [
+        "M6-01",
+        "M1-08"
+      ],
+      "acceptance": [
+        "Buffer is bounded and drops are counted, never silent",
+        "Transient failures retried with the same event IDs",
+        "close()/atexit flushes pending events",
+        "capture_content defaults to False"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/sdk/src/opentrace_llm/",
+        "packages/sdk/tests/test_observations.py"
+      ],
+      "verification": [
+        "uv run pytest packages/sdk/tests -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M6-03",
+      "milestone": "M6",
+      "title": "Observation query API",
+      "requirements": [
+        "OBS-05",
+        "API-01",
+        "PERF-01"
+      ],
+      "deliverable": "Filters (time, model/prompt version, status, tags, trace), cursor pagination, summary buckets",
+      "depends_on": [
+        "M6-01"
+      ],
+      "acceptance": [
+        "Filters combine correctly and use indexes",
+        "Pagination stable under concurrent inserts",
+        "Summary returns counts, latency p50/p95, error rate"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/observations.py",
+        "apps/server/tests/test_observations_query.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_observations_query.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M6-04",
+      "milestone": "M6",
+      "title": "Privacy verification suite",
+      "requirements": [
+        "PRIV-01",
+        "PRIV-02",
+        "PRIV-04",
+        "PRIV-07",
+        "CC-6",
+        "RC-09"
+      ],
+      "deliverable": "Tests proving no content by default in DB rows, logs, previews, exports and artifacts; SDK cannot force capture",
+      "depends_on": [
+        "M6-02",
+        "M6-03"
+      ],
+      "acceptance": [
+        "Sentinel content strings never appear in DB, logs or exports with capture off",
+        "SDK capture request on a disabled project is dropped/rejected",
+        "Capture setting change audited"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/tests/test_privacy.py",
+        "packages/sdk/tests/test_privacy_sdk.py",
+        "docs/privacy.md"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_privacy.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-01",
+      "milestone": "M7",
+      "title": "Dashboard: models and prompts",
+      "requirements": [
+        "DASH-03",
+        "MOD-07",
+        "CC-9"
+      ],
+      "deliverable": "Model registration, version history, capabilities, connection test; prompt templates, versions and render preview",
+      "depends_on": [
+        "M5-03",
+        "M6-02"
+      ],
+      "acceptance": [
+        "Every visible action works against the real API",
+        "Secrets never displayed",
+        "Unpinned revisions visibly flagged"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/models/",
+        "apps/web/src/pages/prompts/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-02",
+      "milestone": "M7",
+      "title": "Dashboard: datasets and evaluators",
+      "requirements": [
+        "DASH-04",
+        "DASH-05",
+        "PRIV-06"
+      ],
+      "deliverable": "Dataset versions/slices/export; evaluator configuration editor incl. judge settings with data-flow warnings",
+      "depends_on": [
+        "M5-05"
+      ],
+      "acceptance": [
+        "Immutability communicated on edit",
+        "Judge configuration warns about remote data flow and requires acknowledgement"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/datasets/",
+        "apps/web/src/pages/evaluators/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-03",
+      "milestone": "M7",
+      "title": "Dashboard: experiments and full run detail",
+      "requirements": [
+        "DASH-06",
+        "DASH-07",
+        "UX-02",
+        "RUN-07"
+      ],
+      "deliverable": "Experiment setup, run detail with per-target progress, failures, latency distribution, tokens, manifest, cancel/retry/rescore/export",
+      "depends_on": [
+        "M4-04",
+        "M7-01",
+        "M7-02"
+      ],
+      "acceptance": [
+        "Partial and error states visible",
+        "Cancel/retry/rescore/export work from the UI"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/experiments/",
+        "apps/web/src/pages/runs/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-04",
+      "milestone": "M7",
+      "title": "Dashboard: observability",
+      "requirements": [
+        "DASH-09",
+        "PRIV-03",
+        "OBS-05"
+      ],
+      "deliverable": "Observation timeline, filters, metadata view, opt-in content inspection with capture indicator",
+      "depends_on": [
+        "M6-04"
+      ],
+      "acceptance": [
+        "Capture state indicator always visible",
+        "Runtime observations labelled distinct from evaluation data"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/observations/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-05",
+      "milestone": "M7",
+      "title": "Dashboard: regression policies and settings",
+      "requirements": [
+        "DASH-10",
+        "DASH-11",
+        "PRIV-03",
+        "PRIV-04"
+      ],
+      "deliverable": "Policy thresholds/baseline/recent outcomes; settings for API keys, retention, content capture, storage, export",
+      "depends_on": [
+        "M3-08",
+        "M6-04"
+      ],
+      "acceptance": [
+        "Failing gate case evidence inspectable",
+        "API key shown once in UI",
+        "Capture/remote-judge changes require confirmation"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/regression/",
+        "apps/web/src/pages/settings/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-06",
+      "milestone": "M7",
+      "title": "Project home and workspace selector",
+      "requirements": [
+        "DASH-01",
+        "DASH-02",
+        "UX-01"
+      ],
+      "deliverable": "Project selector with health; project overview with recent runs/observations, active runs, latest decision, counts",
+      "depends_on": [
+        "M7-05",
+        "M7-04"
+      ],
+      "acceptance": [
+        "No vanity aggregate quality score",
+        "System health from /health/ready"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/pages/home/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-07",
+      "milestone": "M7",
+      "title": "CLI parity",
+      "requirements": [
+        "API-08",
+        "DEVI-03",
+        "DEVI-04"
+      ],
+      "deliverable": "init, serve, project, model add, dataset import, prompt add, experiment run --config yaml, run status/export, compare, gate",
+      "depends_on": [
+        "M6-02",
+        "M4-03"
+      ],
+      "acceptance": [
+        "Every PRD 8.8 command works against a live server with --json",
+        "experiment.yaml example in examples/ runs end to end"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "packages/sdk/src/opentrace_llm/cli/",
+        "packages/sdk/tests/test_cli.py",
+        "examples/"
+      ],
+      "verification": [
+        "uv run pytest packages/sdk/tests/test_cli.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-08",
+      "milestone": "M7",
+      "title": "Retention and project deletion",
+      "requirements": [
+        "DB-03",
+        "PRIV-04",
+        "SEC-12"
+      ],
+      "deliverable": "Retention sweeps for observations/content; async previewed project deletion with confirmation and audit preservation",
+      "depends_on": [
+        "M6-04"
+      ],
+      "acceptance": [
+        "Content can expire before aggregates",
+        "Deletion requires preview + confirmation and is async with status"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/services/retention.py",
+        "apps/server/src/opentrace_server/services/deletion.py",
+        "apps/server/tests/test_retention.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_retention.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M7-09",
+      "milestone": "M7",
+      "title": "Full workflow end-to-end",
+      "requirements": [
+        "RC-05",
+        "RC-06",
+        "RC-07",
+        "RC-08",
+        "RC-09",
+        "DOD-01",
+        "CI-07"
+      ],
+      "deliverable": "Browser journey setup -> evaluate -> compare -> gate -> observe plus SDK/CLI journey script",
+      "depends_on": [
+        "M7-03",
+        "M7-06",
+        "M7-07",
+        "M7-08"
+      ],
+      "acceptance": [
+        "Journey passes without direct database access",
+        "Screens show persisted backend data",
+        "tools/smoke.py runs the API/SDK/CLI journey against any base URL (CI runs it against Compose)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/e2e/",
+        "examples/",
+        "tools/smoke.py"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web e2e"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-01",
+      "milestone": "M8",
+      "title": "Accessibility",
+      "requirements": [
+        "A11Y-01"
+      ],
+      "deliverable": "Keyboard, focus, labels, errors, accessible charts, reduced motion; axe checks",
+      "depends_on": [
+        "M7-09"
+      ],
+      "acceptance": [
+        "axe reports no serious/critical violations on every screen",
+        "All flows keyboard-operable"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/e2e/a11y.spec.ts",
+        "apps/web/src/"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web e2e"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-02",
+      "milestone": "M8",
+      "title": "Responsive layouts",
+      "requirements": [
+        "DEVC-02",
+        "DEVC-03"
+      ],
+      "deliverable": "Layouts verified at 360/768/1440 CSS px",
+      "depends_on": [
+        "M8-01"
+      ],
+      "acceptance": [
+        "No horizontal page scroll at 360 px",
+        "Results recorded as emulation"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/e2e/responsive.spec.ts"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web e2e"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-03",
+      "milestone": "M8",
+      "title": "Translation readiness and mixed-direction content",
+      "requirements": [
+        "I18N-01",
+        "I18N-02",
+        "I18N-03"
+      ],
+      "deliverable": "String externalization check, locale-aware formatting, bidi isolation for evaluation content",
+      "depends_on": [
+        "M8-01"
+      ],
+      "acceptance": [
+        "Check fails on hard-coded UI strings",
+        "RTL/mixed-direction cases render correctly in E2E"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/web/src/i18n/",
+        "apps/web/e2e/i18n.spec.ts"
+      ],
+      "verification": [
+        "corepack pnpm -C apps/web check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-04",
+      "milestone": "M8",
+      "title": "Pagination bounds and interrupted requests",
+      "requirements": [
+        "NET-03",
+        "API-01",
+        "PERF-05"
+      ],
+      "deliverable": "Enforced limits, Idempotency-Key on creates from UI/SDK, retry without duplication, preserved unsaved edits",
+      "depends_on": [
+        "M7-09"
+      ],
+      "acceptance": [
+        "Interrupted create retried with same key creates one resource",
+        "Forms keep input after network errors"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "apps/server/src/opentrace_server/api/",
+        "apps/web/src/",
+        "apps/server/tests/test_idempotency.py"
+      ],
+      "verification": [
+        "uv run pytest apps/server/tests/test_idempotency.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-05",
+      "milestone": "M8",
+      "title": "Backup and restore",
+      "requirements": [
+        "RELI-06",
+        "RC-12"
+      ],
+      "deliverable": "Backup/restore scripts for PostgreSQL + artifacts with manifest and checksums",
+      "depends_on": [
+        "M7-08"
+      ],
+      "acceptance": [
+        "Restore into an empty environment recovers DB and artifacts (test)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "tools/backup.py",
+        "docs/backup-restore.md",
+        "tests/engineering/test_backup.py"
+      ],
+      "verification": [
+        "uv run pytest tests/engineering/test_backup.py -q"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-06",
+      "milestone": "M8",
+      "title": "Performance measurement",
+      "requirements": [
+        "PERF-01",
+        "PERF-02",
+        "PERF-03",
+        "PERF-04"
+      ],
+      "deliverable": "Load scripts and recorded results against the documented reference host",
+      "depends_on": [
+        "M8-04"
+      ],
+      "acceptance": [
+        "Results recorded with host details; misses reported as misses"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "tools/perf.py",
+        "docs/performance.md"
+      ],
+      "verification": [
+        "python3 tools/perf.py"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M8-07",
+      "milestone": "M8",
+      "title": "Cross-platform install docs and test matrix",
+      "requirements": [
+        "DEVC-01",
+        "DEVC-04",
+        "DEVC-05",
+        "COMPAT-01",
+        "COMPAT-02",
+        "COMPAT-05",
+        "COMPAT-06",
+        "NET-02"
+      ],
+      "deliverable": "docs/self-hosting.md for Linux/WSL2/macOS, host-native inference guidance, docs/compatibility.md matrix with verified/unverified",
+      "depends_on": [
+        "M8-02",
+        "M8-03"
+      ],
+      "acceptance": [
+        "Every matrix entry cites evidence or says unverified",
+        "Browsers run where installed and versions recorded"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "docs/self-hosting.md",
+        "docs/compatibility.md"
+      ],
+      "verification": [
+        "review"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M9-01",
+      "milestone": "M9",
+      "title": "Documentation set",
+      "requirements": [
+        "RC-12",
+        "DOD-01",
+        "DEVI-05"
+      ],
+      "deliverable": "README, architecture, evaluator authoring, model adapters, privacy, self-hosting, operator and contributor guides, API reference",
+      "depends_on": [
+        "M8-07"
+      ],
+      "acceptance": [
+        "Docs describe only verified behaviour and list known limits"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "docs/",
+        "README.md"
+      ],
+      "verification": [
+        "review"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M9-02",
+      "milestone": "M9",
+      "title": "Release artifacts and scanning",
+      "requirements": [
+        "CI-08",
+        "CI-09",
+        "NAME-01"
+      ],
+      "deliverable": "Wheels/sdists for all packages, web build, container build (if Docker), license report, secret scan",
+      "depends_on": [
+        "M9-01"
+      ],
+      "acceptance": [
+        "Packages build and install into a clean venv",
+        "No secrets detected",
+        "Licenses compatible with Apache-2.0"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "tools/release.py"
+      ],
+      "verification": [
+        "python3 tools/release.py --check"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M9-03",
+      "milestone": "M9",
+      "title": "Repository audit",
+      "requirements": [
+        "DOD-01"
+      ],
+      "deliverable": "Whole-repo ponytail-audit with must-fix findings resolved",
+      "depends_on": [
+        "M9-02"
+      ],
+      "acceptance": [
+        "No open must-fix findings"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        ".engineering/evidence/M9-03.json"
+      ],
+      "verification": [
+        "ponytail-audit"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    },
+    {
+      "id": "M9-04",
+      "milestone": "M9",
+      "title": "Release acceptance",
+      "requirements": [
+        "RC-01",
+        "RC-02",
+        "RC-03",
+        "RC-04",
+        "RC-05",
+        "RC-06",
+        "RC-07",
+        "RC-08",
+        "RC-09",
+        "RC-10",
+        "RC-11",
+        "RC-12"
+      ],
+      "deliverable": "Full acceptance run on the integrated candidate and docs/release/v0.1-acceptance.md with release notes and known limits",
+      "depends_on": [
+        "M9-03"
+      ],
+      "acceptance": [
+        "Every RC criterion has current evidence or an explicit unverified entry",
+        "No stale evidence (validate --evidence --strict)"
+      ],
+      "state": "planned",
+      "owner": null,
+      "paths": [
+        "docs/release/"
+      ],
+      "verification": [
+        "python3 tools/eng.py validate --evidence --strict"
+      ],
+      "evidence": null,
+      "fingerprint": null,
+      "tested_revision": null,
+      "review": {
+        "status": "none",
+        "findings": []
+      },
+      "blockers": [],
+      "next_action": null
+    }
+  ]
+}

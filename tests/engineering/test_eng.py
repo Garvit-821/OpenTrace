@@ -1,0 +1,218 @@
+import copy
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from conftest import load_tool
+
+eng = load_tool("eng")
+
+
+def make_task(tid, milestone, deps=(), state="planned", paths=("src/a.py",), reqs=("R1",)):
+    return {
+        "id": tid, "milestone": milestone, "title": tid, "requirements": list(reqs), "deliverable": "d",
+        "depends_on": list(deps), "acceptance": ["works"], "state": state, "owner": None,
+        "paths": list(paths), "verification": [], "evidence": None, "fingerprint": None,
+        "tested_revision": None, "review": {"status": "none", "findings": []}, "blockers": [], "next_action": None,
+    }
+
+
+def base_graph():
+    return {
+        "schema_version": 1,
+        "milestones": [{"id": "M0", "title": "zero", "depends_on": []},
+                       {"id": "M1", "title": "one", "depends_on": ["M0"]},
+                       {"id": "M2", "title": "two", "depends_on": ["M0"]}],
+        "requirements": [{"id": "R1", "text": "req one", "priority": "P0", "release": True},
+                         {"id": "R2", "text": "later", "priority": "P1", "release": False}],
+        "tasks": [make_task("M0-01", "M0"), make_task("M1-01", "M1", deps=["M0-01"])],
+    }
+
+
+def write_evidence(root: Path, tid: str, **over):
+    ev = {"task": tid, "result": "pass", "checks": [{"command": "pytest", "exit_code": 0, "summary": "1 passed"}],
+          "review": {"reviewer": "self-review", "must_fix_open": 0, "findings": []}}
+    ev.update(over)
+    path = root / ".engineering" / "evidence" / (tid + ".json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(ev))
+    return path
+
+
+@pytest.fixture
+def repo(git_repo):
+    (git_repo / "src").mkdir()
+    (git_repo / "src" / "a.py").write_text("print('a')\n")
+    eng.save(base_graph(), git_repo)
+    subprocess.run(["git", "-C", str(git_repo), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(git_repo), "commit", "-qm", "init"], check=True)
+    return git_repo
+
+
+def test_valid_graph_has_no_errors(repo):
+    assert eng.validate(base_graph(), repo) == []
+
+
+def test_unknown_dependency_is_reported(repo):
+    g = base_graph()
+    g["tasks"][1]["depends_on"] = ["M0-99"]
+    assert any("unknown dependency M0-99" in e for e in eng.validate(g, repo))
+
+
+def test_task_cycle_is_reported(repo):
+    g = base_graph()
+    g["tasks"][0]["depends_on"] = ["M0-02"]
+    g["tasks"].append(make_task("M0-02", "M0", deps=["M0-01"]))
+    errors = eng.validate(g, repo)
+    assert any(e.startswith("task cycle: ") and "M0-01" in e and "M0-02" in e for e in errors)
+
+
+def test_milestone_cycle_and_unknown_milestone_dependency(repo):
+    g = base_graph()
+    g["milestones"][0]["depends_on"] = ["M1"]
+    g["milestones"][2]["depends_on"] = ["M9"]
+    errors = eng.validate(g, repo)
+    assert any(e.startswith("milestone cycle:") for e in errors)
+    assert any("unknown dependency M9" in e for e in errors)
+
+
+def test_dependency_outside_milestone_ancestry(repo):
+    g = base_graph()
+    g["tasks"].append(make_task("M2-01", "M2", deps=["M1-01"]))  # M2 does not depend on M1
+    assert any("which M2 does not depend on" in e for e in eng.validate(g, repo))
+
+
+def test_uncovered_release_requirement(repo):
+    g = base_graph()
+    g["requirements"].append({"id": "R3", "text": "must ship", "priority": "P0", "release": True})
+    errors = eng.validate(g, repo)
+    assert "release requirement R3 is not covered by any task" in errors
+    assert not any("R2" in e for e in errors)  # non-release requirements may stay uncovered
+
+
+def test_started_task_needs_accepted_dependencies(repo):
+    g = base_graph()
+    g["tasks"][1]["state"] = "implementing"
+    assert any("dependencies not accepted: M0-01" in e for e in eng.validate(g, repo))
+
+
+def test_blocked_requires_recorded_blocker(repo):
+    g = base_graph()
+    g["tasks"][0]["state"] = "blocked"
+    assert any("blocked without a recorded blocker" in e for e in eng.validate(g, repo))
+
+
+def test_set_state_enforces_transitions_and_deps(repo):
+    g = base_graph()
+    with pytest.raises(SystemExit, match="dependencies not accepted"):
+        eng.set_state(g, "M1-01", "implementing", repo)
+    with pytest.raises(SystemExit, match="cannot move planned -> verifying"):
+        eng.set_state(g, "M0-01", "verifying", repo)
+    eng.set_state(g, "M0-01", "implementing", repo)
+    eng.set_state(g, "M0-01", "verifying", repo)
+    with pytest.raises(SystemExit, match="use `accept`"):
+        eng.set_state(g, "M0-01", "accepted", repo)
+    with pytest.raises(SystemExit, match="blocked needs --blocker"):
+        eng.set_state(g, "M1-01", "blocked", repo)
+
+
+def to_verifying(g, repo, tid="M0-01"):
+    eng.set_state(g, tid, "implementing", repo)
+    eng.set_state(g, tid, "verifying", repo)
+
+
+def test_accept_requires_passing_evidence(repo):
+    g = base_graph()
+    to_verifying(g, repo)
+    with pytest.raises(SystemExit, match="evidence file missing"):
+        eng.accept(g, "M0-01", repo)
+    write_evidence(repo, "M0-01", result="fail")
+    with pytest.raises(SystemExit, match="not 'pass'"):
+        eng.accept(g, "M0-01", repo)
+    write_evidence(repo, "M0-01", review={"must_fix_open": 2})
+    with pytest.raises(SystemExit, match="open must-fix"):
+        eng.accept(g, "M0-01", repo)
+    write_evidence(repo, "M0-01", checks=[])
+    with pytest.raises(SystemExit, match="records no checks"):
+        eng.accept(g, "M0-01", repo)
+    assert g["tasks"][0]["state"] == "verifying"
+
+
+def test_accept_refuses_paths_without_files(repo):
+    g = base_graph()
+    g["tasks"][0]["paths"] = ["does/not/exist"]
+    to_verifying(g, repo)
+    write_evidence(repo, "M0-01")
+    with pytest.raises(SystemExit, match="paths match no files"):
+        eng.accept(g, "M0-01", repo)
+
+
+def test_accept_then_stale_then_invalidate(repo):
+    g = base_graph()
+    to_verifying(g, repo)
+    evidence = write_evidence(repo, "M0-01")
+    fp = eng.accept(g, "M0-01", repo)
+    task = g["tasks"][0]
+    assert task["state"] == "accepted" and task["fingerprint"] == fp and fp.startswith("sha256:")
+    assert json.loads(evidence.read_text())["fingerprint"] == fp
+    assert eng.validate(g, repo) == []
+    assert eng.stale_tasks(g, repo) == []
+
+    (repo / "src" / "a.py").write_text("print('changed')\n")
+    assert eng.stale_tasks(g, repo) == ["M0-01"]
+    (repo / "src" / "b.py").write_text("new file under a task directory pattern\n")
+    g["tasks"][0]["paths"] = ["src/"]
+    assert eng.stale_tasks(g, repo) == ["M0-01"]
+
+    rc = run_main(repo, g, ["invalidate", "--stale"])
+    assert rc == 0
+    assert eng.load(repo)["tasks"][0]["state"] == "needs_reverification"
+
+
+def test_ready_lists_tasks_with_accepted_deps(repo):
+    g = base_graph()
+    assert [t["id"] for t in eng.ready_tasks(g)] == ["M0-01"]
+    to_verifying(g, repo)
+    write_evidence(repo, "M0-01")
+    eng.accept(g, "M0-01", repo)
+    assert [t["id"] for t in eng.ready_tasks(g)] == ["M1-01"]
+
+
+def run_main(repo, graph, argv):
+    eng.save(graph, repo)
+    old = eng.ROOT
+    eng.ROOT = repo
+    try:
+        return eng.main(argv)
+    finally:
+        eng.ROOT = old
+
+
+def test_main_refuses_to_save_a_broken_graph(repo, capsys):
+    g = base_graph()
+    g["requirements"].append({"id": "R9", "text": "uncovered", "priority": "P0", "release": True})
+    before = copy.deepcopy(g)
+    rc = run_main(repo, g, ["set-state", "M0-01", "implementing"])
+    assert rc == 1
+    assert "R9" in capsys.readouterr().err
+    assert eng.load(repo) == before
+
+
+def test_reports_are_deterministic_and_count_release_requirements(repo):
+    g = base_graph()
+    assert eng.render_progress(g) == eng.render_progress(copy.deepcopy(g))
+    progress = eng.render_progress(g)
+    assert "**Accepted tasks: 0/2**" in progress and "M0-01" in progress
+    matrix = eng.render_requirements(g)
+    assert "Release requirements met: 0/1." in matrix
+    assert "| R2 |" in matrix and "uncovered" in matrix
+
+
+def test_checkpoint_records_next_action_and_git_state(repo):
+    g = base_graph()
+    (repo / "dirty.txt").write_text("x")
+    text = eng.render_checkpoint(g, repo, "Implement M0-01", ["note one"], incomplete=True)
+    assert "Implement M0-01" in text and "INCOMPLETE" in text and "note one" in text
+    assert "init" in text and "1 uncommitted path(s)" in text
