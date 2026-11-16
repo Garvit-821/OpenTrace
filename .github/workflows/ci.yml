@@ -34,6 +34,8 @@ jobs:
     env:
       OPENTRACE_TEST_DATABASE_URL: postgresql+psycopg://opentrace:ci-only-password@127.0.0.1:5432/opentrace
       OPENTRACE_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      # Fail instead of skipping integration tests when the service containers are unreachable.
+      OPENTRACE_REQUIRE_SERVICES: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

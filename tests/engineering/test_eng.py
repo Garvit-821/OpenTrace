@@ -45,13 +45,16 @@ def base_graph():
     }
 
 
-def write_evidence(root: Path, tid: str, **over):
+def write_evidence(root: Path, tid: str, graph=None, **over):
+    """Evidence as a check run writes it, including the fingerprint of the files it checked."""
     ev = {
         "task": tid,
         "result": "pass",
         "checks": [{"command": "pytest", "exit_code": 0, "summary": "1 passed"}],
         "review": {"reviewer": "self-review", "must_fix_open": 0, "findings": []},
     }
+    if graph is not None:
+        ev["fingerprint"] = eng.fingerprint(eng.get_task(graph, tid), root)
     ev.update(over)
     path = root / ".engineering" / "evidence" / (tid + ".json")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,10 +113,14 @@ def test_uncovered_release_requirement(repo):
     assert not any("R2" in e for e in errors)  # non-release requirements may stay uncovered
 
 
-def test_started_task_needs_accepted_dependencies(repo):
+def test_invalidate_works_while_a_dependent_is_in_progress(repo):
     g = base_graph()
-    g["tasks"][1]["state"] = "implementing"
-    assert any("dependencies not accepted: M0-01" in e for e in eng.validate(g, repo))
+    accepted(g, repo, "M0-01")
+    eng.set_state(g, "M1-01", "implementing", repo)
+    (repo / "src" / "a.py").write_text("shared code changed mid-task\n")
+    assert run_main(repo, g, ["invalidate", "--stale"]) == 0
+    states = {t["id"]: t["state"] for t in eng.load(repo)["tasks"]}
+    assert states == {"M0-01": "needs_reverification", "M1-01": "implementing"}
 
 
 def test_blocked_requires_recorded_blocker(repo):
@@ -170,15 +177,13 @@ def test_accept_refuses_paths_without_files(repo):
 def test_accept_then_stale_then_invalidate(repo):
     g = base_graph()
     to_verifying(g, repo)
-    evidence = write_evidence(repo, "M0-01")
+    evidence = write_evidence(repo, "M0-01", g)
     fp = eng.accept(g, "M0-01", repo)
     task = g["tasks"][0]
     assert task["state"] == "accepted"
     assert task["fingerprint"] == fp
     assert fp.startswith("sha256:")
-    assert "fingerprint" not in json.loads(evidence.read_text())  # stamped only after the graph is saved
-    eng.stamp_evidence(task, repo)
-    assert json.loads(evidence.read_text())["fingerprint"] == fp
+    assert json.loads(evidence.read_text())["fingerprint"] == fp  # accept never rewrites evidence
     assert eng.validate(g, repo) == []
     assert eng.stale_tasks(g, repo) == []
 
@@ -197,7 +202,7 @@ def test_ready_lists_tasks_with_accepted_deps(repo):
     g = base_graph()
     assert [t["id"] for t in eng.ready_tasks(g)] == ["M0-01"]
     to_verifying(g, repo)
-    write_evidence(repo, "M0-01")
+    write_evidence(repo, "M0-01", g)
     eng.accept(g, "M0-01", repo)
     assert [t["id"] for t in eng.ready_tasks(g)] == ["M1-01"]
 
@@ -247,9 +252,8 @@ def test_checkpoint_records_next_action_and_git_state(repo):
 
 def accepted(g, repo, tid="M0-01"):
     to_verifying(g, repo, tid)
-    write_evidence(repo, tid)
+    write_evidence(repo, tid, g)
     eng.accept(g, tid, repo)
-    eng.stamp_evidence(eng.get_task(g, tid), repo)
 
 
 def commit_all(repo):
@@ -276,16 +280,28 @@ def test_reaccept_with_stale_evidence_is_refused(repo):
     run_main(repo, g, ["invalidate", "--stale"])
     g = eng.load(repo)
     eng.set_state(g, "M0-01", "verifying", repo)
-    with pytest.raises(SystemExit, match="different file contents"):
+    with pytest.raises(SystemExit, match="files changed after the checks ran"):
         eng.accept(g, "M0-01", repo)
-    write_evidence(repo, "M0-01")  # checks rerun: fresh evidence without a fingerprint
+    write_evidence(repo, "M0-01", g)  # checks rerun on the new content
     assert eng.accept(g, "M0-01", repo).startswith("sha256:")
+
+
+def test_accept_refuses_evidence_without_or_with_an_outdated_fingerprint(repo):
+    g = base_graph()
+    to_verifying(g, repo)
+    write_evidence(repo, "M0-01")
+    with pytest.raises(SystemExit, match="evidence has no fingerprint"):
+        eng.accept(g, "M0-01", repo)
+    write_evidence(repo, "M0-01", g)
+    (repo / "src" / "a.py").write_text("review nit fixed after the checks\n")
+    with pytest.raises(SystemExit, match="files changed after the checks ran"):
+        eng.accept(g, "M0-01", repo)
 
 
 def test_failed_accept_leaves_evidence_untouched(repo, capsys):
     g = base_graph()
     to_verifying(g, repo)
-    evidence = write_evidence(repo, "M0-01")
+    evidence = write_evidence(repo, "M0-01", g)
     before = evidence.read_text()
     g["requirements"].append({"id": "R9", "text": "uncovered", "priority": "P0", "release": True})
     assert run_main(repo, g, ["accept", "M0-01"]) == 1
@@ -365,9 +381,27 @@ def test_strict_alone_fails_on_stale_evidence(repo):
     assert run_main(repo, g, ["validate", "--strict"]) == 1
 
 
-def test_malformed_task_is_reported_not_crashing(repo):
+def test_malformed_tasks_are_reported_not_crashing(repo, capsys):
     g = base_graph()
-    g["tasks"].append({"title": "no id"})
-    g["tasks"][1]["depends_on"].append("M0-01")
+    g["tasks"].append({"depends_on": [], "title": "no id"})  # reaches the cycle-edge filter
+    g["tasks"].append({"id": "X", "depends_on": []})  # no milestone or state
+    g["tasks"][1]["depends_on"].append("X")  # reaches dep.get("milestone")
     errors = eng.validate(g, repo)
     assert any("missing fields" in e for e in errors)
+    assert run_main(repo, g, ["validate", "--evidence"]) == 1
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_write_text_is_atomic_and_keeps_normal_permissions(tmp_path, monkeypatch):
+    target = tmp_path / "out.txt"
+    eng.write_text(target, "v1")
+    assert (target.stat().st_mode & 0o777) == 0o644
+
+    def boom(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(eng.os, "replace", boom)
+    with pytest.raises(OSError, match="disk full"):
+        eng.write_text(target, "v2")
+    assert target.read_text() == "v1"
+    assert [p.name for p in tmp_path.iterdir()] == ["out.txt"]  # no .tmp-* left behind

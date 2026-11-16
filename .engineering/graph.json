@@ -4547,7 +4547,7 @@
       "requirements": [
         "DOD-01"
       ],
-      "deliverable": "Whole-repo ponytail-audit with must-fix findings resolved",
+      "deliverable": "Whole-repo ponytail-audit report at docs/release/audit.md with must-fix findings resolved",
       "depends_on": [
         "M9-02"
       ],
@@ -4557,7 +4557,7 @@
       "state": "planned",
       "owner": null,
       "paths": [
-        ".engineering/evidence/M9-03.json"
+        "docs/release/audit.md"
       ],
       "verification": [
         "ponytail-audit"

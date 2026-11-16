@@ -1,6 +1,7 @@
 import math
 
 import pytest
+
 from opentrace_core.hashing import bytes_hash, canonical_json, content_hash
 from opentrace_core.schemas.common import ErrorBody, ErrorEnvelope, Page
 

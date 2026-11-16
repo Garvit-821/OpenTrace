@@ -21,6 +21,8 @@ dev = [
 line-length = 120
 target-version = "py311"
 extend-exclude = ["apps/web", ".local", "**/migrations/versions"]
+# Honour the excludes even when pre-commit passes file names explicitly.
+force-exclude = true
 # tools/ runs under the system python3 (3.9) for fast hooks.
 per-file-target-version = { "tools/**" = "py39" }
 

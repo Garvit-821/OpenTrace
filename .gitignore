@@ -24,9 +24,12 @@ apps/web/playwright-report/
 !.env.example
 /artifacts/
 
-# Engineering harness runtime files (the checkpoint itself is tracked)
+# Engineering harness runtime files (checkpoint.md itself is tracked)
 .engineering/supervisor.lock
 .engineering/supervisor-logs/
+
+# Personal Claude Code settings (permissions) stay local
+.claude/settings.local.json
 
 # OS / editors
 .DS_Store

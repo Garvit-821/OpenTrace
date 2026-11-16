@@ -24,7 +24,7 @@ planned → ready → implementing → verifying → accepted
 ```
 
 - A task is `ready` only when every dependency is `accepted`.
-- `accepted` requires an evidence file whose `result` is `pass`, a review outcome with no open must-fix findings, and a content fingerprint taken over the task's `paths`.
+- `accepted` requires an evidence file whose `result` is `pass`, a review outcome with no open must-fix findings, and the content fingerprint of the task's `paths` **recorded when the checks ran** (`python3 tools/eng.py fingerprint <task>`). `accept` refuses if any file changed since then.
 - Creating files never accepts a task.
 - Changing a file under an accepted task's `paths` makes `tools/eng.py validate --evidence` report the task stale. Run `tools/eng.py invalidate` to move it to `needs_reverification`.
 - Schema, API, dependency, evaluator and shared-code changes invalidate the evidence of every task that touches the changed paths.

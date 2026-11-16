@@ -2,6 +2,7 @@ import time
 import uuid
 
 import pytest
+
 from opentrace_core import ids
 
 

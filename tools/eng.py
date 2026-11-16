@@ -189,14 +189,8 @@ def validate(graph: dict, root: Path = ROOT) -> List[str]:
                         tid, d, dep.get("milestone"), t["milestone"]
                     )
                 )
-        # Accepted tasks had accepted dependencies when accepted; a dependency later moving to
-        # needs_reverification must not make the graph unsavable (it would block `invalidate`).
-        if t["state"] in NEEDS_DEPS - {"accepted"}:
-            waiting = [d for d in t["depends_on"] if by_id.get(d, {}).get("state") != "accepted"]
-            if waiting:
-                errors.append(
-                    "{}: state {} but dependencies not accepted: {}".format(tid, t["state"], ", ".join(waiting))
-                )
+        # Dependencies are enforced on every transition (set_state/accept), not statically: a
+        # dependency may later return to needs_reverification while dependents carry on.
         if t["state"] == "accepted":
             if not t.get("fingerprint"):
                 errors.append("{}: accepted without a fingerprint".format(tid))
@@ -325,10 +319,16 @@ def accept(graph: dict, tid: str, root: Path = ROOT) -> str:
     fp = fingerprint(task, root, files)
     path = evidence_file(task, root)
     recorded = json.loads(path.read_text(encoding="utf-8")).get("fingerprint")
-    if recorded not in (None, fp):
+    if recorded is None:
         raise SystemExit(
-            "{}: evidence was recorded for different file contents; rerun the checks and "
-            "rewrite the evidence without a fingerprint".format(tid)
+            "{}: evidence has no fingerprint; record `python3 tools/eng.py fingerprint {}` when the checks run".format(
+                tid, tid
+            )
+        )
+    if recorded != fp:
+        raise SystemExit(
+            "{}: files changed after the checks ran (evidence fingerprint differs); "
+            "rerun the checks and record the new fingerprint".format(tid)
         )
     task["evidence"] = str(path.relative_to(root))
     task["fingerprint"] = fp
@@ -340,14 +340,6 @@ def accept(graph: dict, tid: str, root: Path = ROOT) -> str:
     task["owner"] = None
     task["next_action"] = None
     return fp
-
-
-def stamp_evidence(task: dict, root: Path = ROOT) -> None:
-    """Record the accepted fingerprint in the evidence file (called only after the graph is saved)."""
-    path = evidence_file(task, root)
-    ev = json.loads(path.read_text(encoding="utf-8"))
-    ev["fingerprint"] = task["fingerprint"]
-    write_text(path, json.dumps(ev, indent=2, ensure_ascii=False) + "\n")
 
 
 def render_progress(graph: dict) -> str:
@@ -528,11 +520,12 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     root = ROOT
     graph = load(root)
+    invalidated: List[str] = []
     if args.cmd == "validate":
         errors = validate(graph, root)
         for e in errors:
             print("error: " + e)
-        stale = stale_tasks(graph, root) if (args.evidence or args.strict) else []
+        stale = stale_tasks(graph, root) if (args.evidence or args.strict) and not errors else []
         for tid in stale:
             print(
                 "{}: {}: accepted evidence no longer matches the source".format(
@@ -569,7 +562,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             task = get_task(graph, tid)
             if task["state"] == "accepted":
                 task["state"] = "needs_reverification"
-                print("invalidated " + tid)
+                invalidated.append(tid)
     elif args.cmd == "report":
         write_text(root / ".engineering" / "progress.md", render_progress(graph))
         write_text(root / ".engineering" / "requirements.md", render_requirements(graph))
@@ -586,9 +579,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1  # graph (and evidence) left untouched when the change would break it
     save(graph, root)
     if args.cmd == "accept":
-        task = get_task(graph, args.task)
-        stamp_evidence(task, root)
-        print(task["fingerprint"])
+        print(get_task(graph, args.task)["fingerprint"])
+    for tid in invalidated:
+        print("invalidated " + tid)
     return 0
 
 
