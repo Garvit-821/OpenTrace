@@ -1,0 +1,63 @@
+# Development setup
+
+OpenTrace develops without Docker. PostgreSQL and Redis run from the host under `.local/`. Docker Compose is the self-hosting path (see `docs/self-hosting.md`), and it is verified separately.
+
+## 1. Check prerequisites
+
+```bash
+python3 tools/envcheck.py        # add --json for machine-readable output
+```
+
+Every line reads `OK`, `MISSING` (required; the line below it gives the exact remedy) or `UNVERIFIED` (optional: Docker, Ollama, GPU, the Claude CLI). The command exits non-zero only when a required item is missing.
+
+| Requirement | macOS (Apple Silicon or Intel) | Debian/Ubuntu and Windows via WSL2 |
+|---|---|---|
+| uv | `brew install uv` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` (review the script first) |
+| Python 3.12 and 3.11 | `uv python install 3.12 3.11` | same |
+| Node.js ≥ 22.12 (24 LTS recommended) | `nvm install 24` | `nvm install 24` |
+| pnpm | `corepack enable pnpm` | same |
+| PostgreSQL ≥ 16 | `brew install postgresql@16` | `sudo apt install postgresql-16` |
+| Redis ≥ 7 | `brew install redis` | `sudo apt install redis-server` |
+
+On WSL2, keep the repository on the Linux filesystem (for example `~/src/opentrace`), not under `/mnt/c`. File watching and PostgreSQL permissions are unreliable on the Windows mount. Distribution packages may also start system-wide PostgreSQL and Redis services. They use the default ports, while the development services below use their own ports, so they do not conflict.
+
+## 2. Install and start services
+
+```bash
+make install                      # uv sync --all-packages + pnpm install --frozen-lockfile
+python3 tools/devservices.py start
+python3 tools/devservices.py status
+python3 tools/devservices.py env  # connection URLs for your shell or .env
+```
+
+- PostgreSQL listens on `127.0.0.1:54329`, with databases `opentrace` and `opentrace_test`. Redis listens on `127.0.0.1:63799`.
+- Both bind to loopback only.
+- PostgreSQL uses trust authentication on loopback, which is suitable for development only and never for a deployment.
+- Override the location with `OPENTRACE_DEVSERVICES_DIR` and the ports with `OPENTRACE_DEV_PG_PORT` and `OPENTRACE_DEV_REDIS_PORT`.
+- `python3 tools/devservices.py stop` shuts both down. Data in `.local/` persists until you delete it.
+
+Tests read `OPENTRACE_TEST_DATABASE_URL` and `OPENTRACE_TEST_REDIS_URL`, and default to the services above.
+
+## 3. Everyday commands
+
+```bash
+make check     # ruff, ruff format --check, mypy, pytest, web lint/typecheck/test/build, graph validation
+make py311     # the test suite on the oldest supported Python, in .venv-3.11
+make fmt       # apply Python and web formatting
+```
+
+Hooks and `tools/` run on the system `python3`, which only needs 3.9. The application packages need Python ≥ 3.11.
+
+## 4. Engineering workflow
+
+Work follows `docs/engineering-protocol.md`. The task graph, evidence and checkpoint live in `.engineering/`:
+
+```bash
+python3 tools/eng.py ready
+python3 tools/eng.py validate --evidence
+python3 tools/eng.py checkpoint --next "<exact next action>"
+```
+
+## Continuation
+
+`tools/supervisor.py` resumes work across Claude Code process exits within explicit session and time budgets. It is documented in the tool's `--help` and in `docs/engineering-protocol.md` §11.
