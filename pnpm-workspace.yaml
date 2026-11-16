@@ -1,0 +1,4 @@
+packages:
+  - apps/web
+# Supply-chain guard: ignore package versions published less than 7 days ago.
+minimumReleaseAge: 10080
