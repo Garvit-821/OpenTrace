@@ -60,4 +60,23 @@ python3 tools/eng.py checkpoint --next "<exact next action>"
 
 ## Continuation
 
-`tools/supervisor.py` resumes work across Claude Code process exits within explicit session and time budgets. It is documented in the tool's `--help` and in `docs/engineering-protocol.md` §11.
+`tools/supervisor.py` resumes work across Claude Code process exits. It runs one `claude -p` child session at a time within explicit budgets:
+
+```bash
+python3 tools/supervisor.py                                   # defaults: 8 sessions, 240 minutes
+python3 tools/supervisor.py --max-sessions 4 --max-minutes 120 --max-budget-usd 20
+```
+
+- **Children and logs:** each child gets the resume prompt from `docs/engineering-protocol.md` §11 and the remaining budget. Its JSON result is logged to `.engineering/supervisor-logs/` (ignored by git).
+- **Permissions:** children use `--permission-mode auto` by default. Pass another mode explicitly if you want one. `bypassPermissions` is always refused.
+- **Stop rules:** the supervisor stops when:
+  - the session or time budget runs out
+  - you press Ctrl-C or send SIGTERM
+  - a child is denied a permission
+  - authentication or billing fails
+  - task `M9-04` is accepted
+  - two child sessions in a row make no verified progress (no newly accepted task and no new commit)
+- **On exit:** it writes `.engineering/checkpoint.md`, marking the handoff incomplete when work was cut short, and releases `.engineering/supervisor.lock`.
+- **Concurrency:** a second supervisor, or one started inside a supervised child, refuses to run. Do not run it while an interactive session is working in the repository.
+
+**Resume later:** run the same command again. Interactively, open Claude Code in the repository and paste the resume prompt from `docs/engineering-protocol.md` §11.
