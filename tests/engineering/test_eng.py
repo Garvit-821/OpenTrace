@@ -405,3 +405,20 @@ def test_write_text_is_atomic_and_keeps_normal_permissions(tmp_path, monkeypatch
         eng.write_text(target, "v2")
     assert target.read_text() == "v1"
     assert [p.name for p in tmp_path.iterdir()] == ["out.txt"]  # no .tmp-* left behind
+
+
+def test_record_runs_checks_and_writes_fingerprinted_evidence(repo):
+    g = base_graph()
+    ok = eng.record(
+        eng.get_task(g, "M0-01"), repo, ["python3 -c \"print('3 passed')\""], "self-review", 0, [], "", [], []
+    )
+    assert ok["result"] == "pass"
+    assert ok["checks"][0]["summary"] == "3 passed"
+    assert ok["fingerprint"] == eng.fingerprint(eng.get_task(g, "M0-01"), repo)
+    to_verifying(g, repo)
+    assert eng.accept(g, "M0-01", repo) == ok["fingerprint"]
+    bad = eng.record(
+        eng.get_task(g, "M1-01"), repo, ["python3 -c 'import sys; sys.exit(3)'"], "self-review", 0, [], "", [], []
+    )
+    assert bad["result"] == "fail"
+    assert bad["checks"][0]["exit_code"] == 3

@@ -14,10 +14,12 @@ import datetime as dt
 import hashlib
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -342,6 +344,50 @@ def accept(graph: dict, tid: str, root: Path = ROOT) -> str:
     return fp
 
 
+def record(
+    task: dict,
+    root: Path,
+    checks: List[str],
+    reviewer: str,
+    must_fix_open: int,
+    findings: List[str],
+    workflow: str,
+    unverified: List[str],
+    limits: List[str],
+) -> dict:
+    """Run each check command, then write evidence with the fingerprint of the files as checked."""
+    results = []
+    for command in checks:
+        started = time.monotonic()
+        proc = subprocess.run(command, shell=True, cwd=str(root), capture_output=True, text=True)  # noqa: S602
+        tail = [line.strip() for line in (proc.stdout + proc.stderr).splitlines() if line.strip()]
+        results.append(
+            {
+                "command": command,
+                "exit_code": proc.returncode,
+                "summary": tail[-1][:300] if tail else "",
+                "seconds": round(time.monotonic() - started, 1),
+            }
+        )
+    evidence = {
+        "task": task["id"],
+        "result": "pass" if results and all(r["exit_code"] == 0 for r in results) else "fail",
+        "fingerprint": fingerprint(task, root),
+        "verified_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "environment": {
+            "host": "{} {}".format(platform.system(), platform.machine()),
+            "python": platform.python_version(),
+        },
+        "checks": results,
+        "workflow": workflow,
+        "review": {"reviewer": reviewer, "must_fix_open": must_fix_open, "findings": findings},
+        "unverified": unverified,
+        "limits": limits,
+    }
+    write_text(evidence_file(task, root), json.dumps(evidence, indent=2, ensure_ascii=False) + "\n")
+    return evidence
+
+
 def render_progress(graph: dict) -> str:
     tasks = graph["tasks"]
     lines = [
@@ -512,6 +558,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     inv.add_argument("tasks", nargs="*")
     inv.add_argument("--stale", action="store_true", help="invalidate every task with stale evidence")
     sub.add_parser("report", help="regenerate progress.md and requirements.md")
+    rec = sub.add_parser("record", help="run verification commands and write the task's evidence file")
+    rec.add_argument("task")
+    rec.add_argument("--check", action="append", default=[], required=True, help="command to run (repeatable)")
+    rec.add_argument("--reviewer", required=True, help="independent agent | self-review | ...")
+    rec.add_argument("--must-fix-open", type=int, required=True)
+    rec.add_argument("--finding", action="append", default=[], help="review finding and its resolution")
+    rec.add_argument("--workflow", default="", help="what was exercised against real services")
+    rec.add_argument("--unverified", action="append", default=[])
+    rec.add_argument("--limit", action="append", default=[])
     c = sub.add_parser("checkpoint", help="write .engineering/checkpoint.md")
     c.add_argument("--next", required=True, help="the exact next action")
     c.add_argument("--note", action="append", default=[])
@@ -549,6 +604,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "show":
         print(json.dumps(get_task(graph, args.task), indent=2, ensure_ascii=False))
         return 0
+    if args.cmd == "record":
+        ev = record(
+            get_task(graph, args.task),
+            root,
+            args.check,
+            args.reviewer,
+            args.must_fix_open,
+            args.finding,
+            args.workflow,
+            args.unverified,
+            args.limit,
+        )
+        for c in ev["checks"]:
+            print("{:>4}  {}  ->  {}".format(c["exit_code"], c["command"], c["summary"]))
+        print("result: " + ev["result"])
+        return 0 if ev["result"] == "pass" else 1
     if args.cmd == "fingerprint":
         print(fingerprint(get_task(graph, args.task), root) or "no files match")
         return 0
