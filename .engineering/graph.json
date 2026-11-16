@@ -1700,7 +1700,8 @@
       "owner": null,
       "paths": [
         "tools/eng.py",
-        "tests/engineering/test_eng.py"
+        "tests/engineering/test_eng.py",
+        "tests/engineering/conftest.py"
       ],
       "verification": [
         "uv run pytest tests/engineering/test_eng.py -q",

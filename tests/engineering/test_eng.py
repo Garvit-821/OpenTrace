@@ -176,6 +176,8 @@ def test_accept_then_stale_then_invalidate(repo):
     assert task["state"] == "accepted"
     assert task["fingerprint"] == fp
     assert fp.startswith("sha256:")
+    assert "fingerprint" not in json.loads(evidence.read_text())  # stamped only after the graph is saved
+    eng.stamp_evidence(task, repo)
     assert json.loads(evidence.read_text())["fingerprint"] == fp
     assert eng.validate(g, repo) == []
     assert eng.stale_tasks(g, repo) == []
@@ -241,3 +243,131 @@ def test_checkpoint_records_next_action_and_git_state(repo):
     assert "note one" in text
     assert "init" in text
     assert "1 uncommitted path(s)" in text
+
+
+def accepted(g, repo, tid="M0-01"):
+    to_verifying(g, repo, tid)
+    write_evidence(repo, tid)
+    eng.accept(g, tid, repo)
+    eng.stamp_evidence(eng.get_task(g, tid), repo)
+
+
+def commit_all(repo):
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-qm", "wip"], check=True)
+
+
+def test_invalidate_works_when_dependents_are_accepted(repo):
+    g = base_graph()
+    g["tasks"][1]["paths"] = ["src/m1.py"]
+    (repo / "src" / "m1.py").write_text("m1\n")
+    accepted(g, repo, "M0-01")
+    accepted(g, repo, "M1-01")
+    (repo / "src" / "a.py").write_text("changed\n")
+    assert run_main(repo, g, ["invalidate", "--stale"]) == 0
+    states = {t["id"]: t["state"] for t in eng.load(repo)["tasks"]}
+    assert states == {"M0-01": "needs_reverification", "M1-01": "accepted"}
+
+
+def test_reaccept_with_stale_evidence_is_refused(repo):
+    g = base_graph()
+    accepted(g, repo)
+    (repo / "src" / "a.py").write_text("changed\n")
+    run_main(repo, g, ["invalidate", "--stale"])
+    g = eng.load(repo)
+    eng.set_state(g, "M0-01", "verifying", repo)
+    with pytest.raises(SystemExit, match="different file contents"):
+        eng.accept(g, "M0-01", repo)
+    write_evidence(repo, "M0-01")  # checks rerun: fresh evidence without a fingerprint
+    assert eng.accept(g, "M0-01", repo).startswith("sha256:")
+
+
+def test_failed_accept_leaves_evidence_untouched(repo, capsys):
+    g = base_graph()
+    to_verifying(g, repo)
+    evidence = write_evidence(repo, "M0-01")
+    before = evidence.read_text()
+    g["requirements"].append({"id": "R9", "text": "uncovered", "priority": "P0", "release": True})
+    assert run_main(repo, g, ["accept", "M0-01"]) == 1
+    assert evidence.read_text() == before
+    assert eng.load(repo)["tasks"][0]["state"] == "verifying"
+    assert "sha256:" not in capsys.readouterr().out
+
+
+def test_accept_refuses_when_any_single_path_matches_nothing(repo):
+    g = base_graph()
+    g["tasks"][0]["paths"] = ["src", "tests/test_a.py"]
+    to_verifying(g, repo)
+    write_evidence(repo, "M0-01")
+    with pytest.raises(SystemExit, match=r"paths match no files: tests/test_a\.py"):
+        eng.accept(g, "M0-01", repo)
+
+
+def test_new_untracked_file_alone_marks_directory_task_stale(repo):
+    g = base_graph()
+    g["tasks"][0]["paths"] = ["src/"]
+    accepted(g, repo)
+    (repo / "src" / "new.py").write_text("new\n")
+    assert eng.stale_tasks(g, repo) == ["M0-01"]
+
+
+def test_deleted_tracked_file_marks_stale(repo):
+    g = base_graph()
+    g["tasks"][0]["paths"] = ["src/"]
+    (repo / "src" / "b.py").write_text("b\n")
+    commit_all(repo)
+    accepted(g, repo)
+    (repo / "src" / "b.py").unlink()
+    assert eng.stale_tasks(g, repo) == ["M0-01"]
+
+
+def test_directory_path_is_not_a_string_prefix_match(repo):
+    g = base_graph()
+    g["tasks"][0]["paths"] = ["src"]
+    accepted(g, repo)
+    (repo / "src2").mkdir()
+    (repo / "src2" / "x.py").write_text("x\n")
+    assert eng.stale_tasks(g, repo) == []
+
+
+def test_transitive_milestone_ancestry_is_allowed(repo):
+    g = base_graph()
+    g["milestones"][2]["depends_on"] = ["M1"]  # M2 -> M1 -> M0
+    g["tasks"].append(make_task("M2-01", "M2", deps=["M0-01"]))
+    assert eng.validate(g, repo) == []
+
+
+def test_validate_rejects_accepted_tasks_with_bad_evidence(repo):
+    g = base_graph()
+    accepted(g, repo)
+    write_evidence(repo, "M0-01", task="M0-99")
+    assert any("evidence names task 'M0-99'" in e for e in eng.validate(g, repo))
+    write_evidence(repo, "M0-01")
+    g["tasks"][0]["fingerprint"] = None
+    assert any("accepted without a fingerprint" in e for e in eng.validate(g, repo))
+    (repo / ".engineering" / "evidence" / "M0-01.json").unlink()
+    assert any("evidence file missing" in e for e in eng.validate(g, repo))
+
+
+def test_unblocking_clears_blockers(repo):
+    g = base_graph()
+    eng.set_state(g, "M0-01", "blocked", repo, blocker="waiting on hardware")
+    assert g["tasks"][0]["blockers"] == ["waiting on hardware"]
+    eng.set_state(g, "M0-01", "ready", repo)
+    assert g["tasks"][0]["blockers"] == []
+
+
+def test_strict_alone_fails_on_stale_evidence(repo):
+    g = base_graph()
+    accepted(g, repo)
+    eng.save(g, repo)
+    (repo / "src" / "a.py").write_text("changed\n")
+    assert run_main(repo, g, ["validate", "--strict"]) == 1
+
+
+def test_malformed_task_is_reported_not_crashing(repo):
+    g = base_graph()
+    g["tasks"].append({"title": "no id"})
+    g["tasks"][1]["depends_on"].append("M0-01")
+    errors = eng.validate(g, repo)
+    assert any("missing fields" in e for e in errors)

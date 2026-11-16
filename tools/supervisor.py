@@ -108,18 +108,6 @@ def classify(returncode: int, stdout: str) -> Optional[str]:
     return None
 
 
-def write_checkpoint(root: Path, reason: str, incomplete: bool) -> None:
-    graph = eng.load(root)
-    ready = eng.ready_tasks(graph)
-    nxt = "Continue with {} {}".format(ready[0]["id"], ready[0]["title"]) if ready else "Inspect blockers in the graph"
-    previous = root / ".engineering" / "checkpoint.md"
-    if previous.exists():
-        m = re.search(r"## Next action\n\n(.+?)\n\n", previous.read_text(encoding="utf-8"), re.S)
-        if m:
-            nxt = m.group(1).strip()  # keep the child's own, more precise next action
-    eng.write_text(previous, eng.render_checkpoint(graph, root, nxt, ["Supervisor stopped: " + reason], incomplete))
-
-
 def run(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--max-sessions", type=int, default=8)
@@ -207,7 +195,7 @@ def run(argv: Optional[List[str]] = None) -> int:
         signal.signal(signal.SIGINT, old_int)
         signal.signal(signal.SIGTERM, old_term)
         try:
-            write_checkpoint(root, reason or "stopped", incomplete)
+            eng.refresh_checkpoint(root, "Supervisor stopped: " + (reason or "stopped"), incomplete)
         finally:
             lock.unlink(missing_ok=True)
     print("supervisor: stopped: " + reason)

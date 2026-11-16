@@ -9,11 +9,12 @@ task status; every other report is generated from it.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
-import fnmatch
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,11 +51,20 @@ def save(graph: dict, root: Path = ROOT) -> None:
 
 
 def write_text(path: Path, text: str) -> None:
+    """Atomically replace ``path``: a crash leaves either the old or the new file, never a partial one."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp-")
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    os.replace(tmp, path)  # atomic: a crash never leaves a half-written graph
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, 0o644)  # mkstemp creates 0600; these are ordinary repository files
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
 
 
 def find_cycle(edges: Dict[str, List[str]]) -> Optional[List[str]]:
@@ -173,13 +183,15 @@ def validate(graph: dict, root: Path = ROOT) -> List[str]:
             dep = by_id.get(d)
             if dep is None:
                 errors.append("{}: unknown dependency {}".format(tid, d))
-            elif t["milestone"] in anc and dep["milestone"] not in anc[t["milestone"]]:
+            elif t["milestone"] in anc and dep.get("milestone") not in anc[t["milestone"]]:
                 errors.append(
                     "{}: depends on {} from milestone {}, which {} does not depend on".format(
-                        tid, d, dep["milestone"], t["milestone"]
+                        tid, d, dep.get("milestone"), t["milestone"]
                     )
                 )
-        if t["state"] in NEEDS_DEPS:
+        # Accepted tasks had accepted dependencies when accepted; a dependency later moving to
+        # needs_reverification must not make the graph unsavable (it would block `invalidate`).
+        if t["state"] in NEEDS_DEPS - {"accepted"}:
             waiting = [d for d in t["depends_on"] if by_id.get(d, {}).get("state") != "accepted"]
             if waiting:
                 errors.append(
@@ -191,7 +203,7 @@ def validate(graph: dict, root: Path = ROOT) -> List[str]:
             errors.extend(evidence_errors(t, root))
         if t["state"] == "blocked" and not t.get("blockers"):
             errors.append("{}: blocked without a recorded blocker".format(tid))
-    cycle = find_cycle({t["id"]: t["depends_on"] for t in tasks if "depends_on" in t})
+    cycle = find_cycle({t["id"]: t["depends_on"] for t in tasks if "id" in t and "depends_on" in t})
     if cycle:
         errors.append("task cycle: " + " -> ".join(cycle))
     for rid, r in reqs.items():
@@ -206,17 +218,27 @@ def git(root: Path, *args: str) -> str:
 
 
 def matches(path: str, pattern: str) -> bool:
+    """A task path is an exact file or a directory prefix (no globs)."""
     pattern = pattern.rstrip("/")
-    return path == pattern or path.startswith(pattern + "/") or fnmatch.fnmatch(path, pattern)
+    return path == pattern or path.startswith(pattern + "/")
 
 
-def task_files(task: dict, root: Path) -> List[str]:
-    listed = git(root, "ls-files", "-co", "--exclude-standard", "-z").split("\0")
-    return sorted(f for f in listed if f and (root / f).is_file() and any(matches(f, p) for p in task["paths"]))
+def listed_files(root: Path) -> List[str]:
+    """Tracked plus untracked-but-not-ignored files: what a commit could contain."""
+    return [f for f in git(root, "ls-files", "-co", "--exclude-standard", "-z").split("\0") if f]
 
 
-def fingerprint(task: dict, root: Path = ROOT) -> Optional[str]:
-    files = task_files(task, root)
+def task_files(task: dict, root: Path, listed: Optional[List[str]] = None) -> List[str]:
+    listed = listed_files(root) if listed is None else listed
+    return sorted(f for f in listed if any(matches(f, p) for p in task["paths"]) and (root / f).is_file())
+
+
+def unmatched_paths(task: dict, files: List[str]) -> List[str]:
+    return [p for p in task["paths"] if not any(matches(f, p) for f in files)]
+
+
+def fingerprint(task: dict, root: Path = ROOT, listed: Optional[List[str]] = None) -> Optional[str]:
+    files = task_files(task, root, listed)
     if not files:
         return None
     digest = hashlib.sha256()
@@ -226,8 +248,11 @@ def fingerprint(task: dict, root: Path = ROOT) -> Optional[str]:
 
 
 def stale_tasks(graph: dict, root: Path = ROOT) -> List[str]:
+    listed = listed_files(root)  # one git call per run, not per task
     return [
-        t["id"] for t in graph["tasks"] if t["state"] == "accepted" and t.get("fingerprint") != fingerprint(t, root)
+        t["id"]
+        for t in graph["tasks"]
+        if t["state"] == "accepted" and t.get("fingerprint") != fingerprint(t, root, listed)
     ]
 
 
@@ -293,13 +318,18 @@ def accept(graph: dict, tid: str, root: Path = ROOT) -> str:
     errors = evidence_errors(task, root)
     if errors:
         raise SystemExit("\n".join(errors))
-    fp = fingerprint(task, root)
-    if fp is None:
-        raise SystemExit("{}: paths match no files: {}".format(tid, task["paths"]))
+    files = task_files(task, root)
+    missing = unmatched_paths(task, files)
+    if missing:
+        raise SystemExit("{}: paths match no files: {}".format(tid, ", ".join(missing)))
+    fp = fingerprint(task, root, files)
     path = evidence_file(task, root)
-    ev = json.loads(path.read_text(encoding="utf-8"))
-    ev["fingerprint"] = fp
-    write_text(path, json.dumps(ev, indent=2, ensure_ascii=False) + "\n")
+    recorded = json.loads(path.read_text(encoding="utf-8")).get("fingerprint")
+    if recorded not in (None, fp):
+        raise SystemExit(
+            "{}: evidence was recorded for different file contents; rerun the checks and "
+            "rewrite the evidence without a fingerprint".format(tid)
+        )
     task["evidence"] = str(path.relative_to(root))
     task["fingerprint"] = fp
     try:
@@ -310,6 +340,14 @@ def accept(graph: dict, tid: str, root: Path = ROOT) -> str:
     task["owner"] = None
     task["next_action"] = None
     return fp
+
+
+def stamp_evidence(task: dict, root: Path = ROOT) -> None:
+    """Record the accepted fingerprint in the evidence file (called only after the graph is saved)."""
+    path = evidence_file(task, root)
+    ev = json.loads(path.read_text(encoding="utf-8"))
+    ev["fingerprint"] = task["fingerprint"]
+    write_text(path, json.dumps(ev, indent=2, ensure_ascii=False) + "\n")
 
 
 def render_progress(graph: dict) -> str:
@@ -442,6 +480,23 @@ def render_checkpoint(graph: dict, root: Path, next_action: str, notes: List[str
     return "\n".join(lines)
 
 
+def current_next_action(root: Path) -> Optional[str]:
+    path = root / ".engineering" / "checkpoint.md"
+    if not path.exists():
+        return None
+    m = re.search(r"## Next action\n\n(.+?)\n\n", path.read_text(encoding="utf-8"), re.S)
+    return m.group(1).strip() if m else None
+
+
+def refresh_checkpoint(root: Path, note: str, incomplete: bool) -> None:
+    """Rewrite the checkpoint with current state, keeping the last recorded exact next action."""
+    graph = load(root)
+    ready = ready_tasks(graph)
+    fallback = "Continue with {} {}".format(ready[0]["id"], ready[0]["title"]) if ready else "Inspect blockers"
+    nxt = current_next_action(root) or fallback
+    write_text(root / ".engineering" / "checkpoint.md", render_checkpoint(graph, root, nxt, [note], incomplete))
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -477,7 +532,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         errors = validate(graph, root)
         for e in errors:
             print("error: " + e)
-        stale = stale_tasks(graph, root) if args.evidence else []
+        stale = stale_tasks(graph, root) if (args.evidence or args.strict) else []
         for tid in stale:
             print(
                 "{}: {}: accepted evidence no longer matches the source".format(
@@ -490,7 +545,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "graph ok: {} tasks, {} requirements{}".format(
                 len(graph["tasks"]),
                 len(graph["requirements"]),
-                ", {} stale".format(len(stale)) if args.evidence else "",
+                ", {} stale".format(len(stale)) if (args.evidence or args.strict) else "",
             )
         )
         return 0
@@ -507,7 +562,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "set-state":
         set_state(graph, args.task, args.state, root, args.owner, args.blocker, args.next)
     elif args.cmd == "accept":
-        print(accept(graph, args.task, root))
+        accept(graph, args.task, root)
     elif args.cmd == "invalidate":
         ids = list(args.tasks) + (stale_tasks(graph, root) if args.stale else [])
         for tid in ids:
@@ -528,8 +583,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     errors = validate(graph, root)
     if errors:
         print("\n".join("error: " + e for e in errors), file=sys.stderr)
-        return 1  # graph left untouched when the change would break it
+        return 1  # graph (and evidence) left untouched when the change would break it
     save(graph, root)
+    if args.cmd == "accept":
+        task = get_task(graph, args.task)
+        stamp_evidence(task, root)
+        print(task["fingerprint"])
     return 0
 
 
