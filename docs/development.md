@@ -58,6 +58,19 @@ python3 tools/eng.py validate --evidence
 python3 tools/eng.py checkpoint --next "<exact next action>"
 ```
 
+## Claude Code hooks
+
+`.claude/settings.json` registers four project hooks (`tools/hooks/`). Each one is fast (under 2 s) and uses only the standard library:
+
+| Event | What it does |
+|---|---|
+| SessionStart | Prints the accepted-task count, the checkpoint's next action, in-progress, ready and blocked tasks. |
+| PostToolUse (Edit, Write) | When `.engineering/graph.json` was edited by hand, reports validation errors back to the agent. |
+| PreCompact | Refreshes `.engineering/checkpoint.md`, keeping the last recorded next action. |
+| Stop | Blocks stopping once if the graph changed after the last checkpoint. It never blocks twice in a row, and any newer checkpoint (including `--incomplete`) lets the session stop. |
+
+Expensive verification stays in `make check` and CI, never in hooks.
+
 ## Continuation
 
 `tools/supervisor.py` resumes work across Claude Code process exits. It runs one `claude -p` child session at a time within explicit budgets:
