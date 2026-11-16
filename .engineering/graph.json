@@ -2224,7 +2224,8 @@
         "Scope and role checks reject under-privileged principals",
         "A project-scoped key cannot read another project; cross-workspace access returns 404",
         "api_key.* audit events recorded",
-        "Admins create users, change roles and deactivate members (audited, sessions revoked); the last owner cannot be demoted (D-015)"
+        "Admins create users, change roles and deactivate members (audited, sessions revoked); the last owner cannot be demoted (D-015)",
+        "Deactivation revokes sessions and the user's API keys; demotion below admin revokes admin-scoped keys; only owners change owner roles; owner changes lock owner rows (D-015)"
       ],
       "state": "planned",
       "owner": null,
@@ -2798,7 +2799,8 @@
         "Same Idempotency-Key replays; different body gets 409",
         "Cancel on a queued run moves it to cancelled",
         "Run requests only narrow/tune the experiment's targets, evaluators and dataset; foreign versions get 422 (D-009)",
-        "Unsupportable configurations get 422 unsupported_capability (D-021)"
+        "Unsupportable configurations get 422 unsupported_capability (D-021)",
+        "POST /experiments/{id}/targets and /evaluators are append-only; no outbox row for the initial evaluation execution (D-010)"
       ],
       "state": "planned",
       "owner": null,
@@ -2891,7 +2893,8 @@
         "scored == 0 yields null value, never 0",
         "Slices include language/category/tag/metadata with insufficient_evidence flags; macro-by-language when >=2 languages",
         "Metrics from different evaluator versions with the same key stay separate",
-        "Items endpoint filters by target/status/slice with cursor pagination"
+        "Items endpoint filters by target/status/slice with cursor pagination",
+        "Inference metrics treat inference errors as outcomes (error_rate scored = attempted; latency/tokens scored = succeeded) (D-005)"
       ],
       "state": "planned",
       "owner": null,
@@ -3353,7 +3356,8 @@
         "With Redis stopped, committed runs stay queued and are dispatched after Redis returns",
         "Republishing never duplicates execution results",
         "Dispatch attempts and errors recorded on outbox rows",
-        "Running work with an expired lease is re-dispatched; comparisons/checks/deletions use the control queue (D-010)"
+        "Running work with an expired lease is re-dispatched; comparisons/checks/deletions use the control queue (D-010)",
+        "Running or cancelling work with an expired lease is re-dispatched; initial executions are never swept separately (D-010)"
       ],
       "state": "planned",
       "owner": null,
@@ -3435,7 +3439,8 @@
         "Retry re-runs only failed items, attempt counts increase",
         "Scoring retry and rescoring never call the adapter when output exists (spy test)",
         "Rescoring creates a new evaluation execution",
-        ":retry follows D-010 (queued again, failed items reset, error results re-evaluated, report_hash history kept)"
+        ":retry follows D-010 (queued again, failed items reset, error results re-evaluated, report_hash history kept)",
+        ":retry re-queues the run and every evaluation execution, upserting error results with increased attempt_count (D-010)"
       ],
       "state": "planned",
       "owner": null,
@@ -4141,7 +4146,8 @@
       ],
       "acceptance": [
         "Content can expire before aggregates",
-        "Deletion requires preview + confirmation and is async with status"
+        "Deletion requires preview + confirmation and is async with status",
+        "evaluation_output_retention_days clears old run outputs and judge evidence while keeping scores, metrics and hashes (D-011)"
       ],
       "state": "planned",
       "owner": null,
@@ -4327,7 +4333,8 @@
       ],
       "acceptance": [
         "Interrupted create retried with same key creates one resource",
-        "Forms keep input after network errors"
+        "Forms keep input after network errors",
+        "request_hash covers method, path and canonical body, so a key reused on another parent returns 409 (D-022)"
       ],
       "state": "planned",
       "owner": null,
@@ -4590,7 +4597,7 @@
       "acceptance": [
         "Every RC criterion has current evidence or an explicit unverified entry",
         "No stale evidence (validate --evidence --strict)",
-        "The project owner has reviewed the agent-drafted demo dataset labels, or they stay marked pending review (D-014)"
+        "The project owner has reviewed and signed off the agent-drafted demo dataset labels (D-014, PRD 4.3.1); without that review v0.1 is not released"
       ],
       "state": "planned",
       "owner": null,

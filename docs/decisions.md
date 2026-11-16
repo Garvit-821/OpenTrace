@@ -52,6 +52,7 @@ Reasons for the deviation:
   - Content hash = `"sha256:" + hex(sha256(canonical_json))`.
   - Every config hash (model version, evaluator version, prompt version, policy version, run manifest) uses this one function.
 - **Dataset version hash:** the canonical JSON of `{"schema_version": …, "cases": [...]}`, cases sorted by `case_key`, each in the canonical case shape of PRD §4.3.1.
+- **Case hash (`case_hash`):** the content hash of one full canonical case: input, expected behaviour, language, category, tags, reference output and metadata. Editing any of them changes the hash.
 
 ## D-005 · 2026-11-16 · Metric accounting (correctness contract 1)
 
@@ -71,6 +72,12 @@ Counts are recorded per run target, evaluation execution, metric identity (D-008
 | `not_attempted` | eligible cases with no outcome yet: inference pending, cancelled or skipped, or a succeeded output that has not been evaluated |
 
 **Invariant:** `eligible = scored + uncertain + inference_errored + evaluation_errored + not_attempted`. Code asserts it and tests cover it. An evaluator may return `not_applicable` only for cases outside the metric's eligibility; those results are not counted at all.
+
+**Inference metrics** (identity `inference`, no evaluator) count outcomes differently:
+- An inference error is an *outcome*, not a gap.
+- For `error_rate`: `eligible` = all cases of the target, `scored` = `attempted`, and `inference_errored` = the numerator.
+- For latency and token metrics: `scored` = `inference_succeeded`, and failed items are reported but not part of the value.
+- For both, only `not_attempted` cases are coverage gaps (D-007 rule 3).
 
 Accounting rules:
 - Rates use `scored` as the denominator.
@@ -124,13 +131,13 @@ Paired comparisons use cases matched by `(case_key, case_hash)` and scored on bo
 - A threshold is crossed only when the magnitude is strictly greater than the allowed magnitude.
 - Both values are computed over the paired case set.
 
-**Which results a check uses:** for each rule, each side uses the latest evaluation execution with status `completed` or `completed_with_errors` that contains the rule's evaluator version (or the run's inference results, for inference metrics). The check records which execution each rule used. A request may pin executions explicitly.
+**Which results a check uses:** for each rule, each side uses the most recently *created* evaluation execution with status `completed` or `completed_with_errors` that contains the rule's evaluator version (or the run's inference results, for inference metrics). The check records which execution each rule used. A request may pin executions explicitly. Comparisons choose executions the same way, per metric identity (D-008).
 
 **Per-check outcome (first match wins):**
 
 1. Different dataset versions, or the metric identity missing on either side → `inconclusive` (`not_comparable`).
 2. No paired scored cases → `inconclusive` (`no_paired_results`).
-3. Any eligible case on either side that was not attempted or errored (inference or evaluation), without `allow_incomplete_coverage` → `inconclusive` (`incomplete_coverage`).
+3. Any eligible case on either side without an outcome for the rule's metric (D-005: not attempted, or errored, except that inference errors are outcomes for inference metrics), without `allow_incomplete_coverage` → `inconclusive` (`incomplete_coverage`).
 4. Uncertain results on either side, without `allow_uncertain` → `inconclusive` (`uncertain_present`).
 5. Fail magnitude crossed and paired n ≥ `min_sample_count` → `fail` (`threshold_crossed`).
 6. Paired n < `min_sample_count` → `warn` (`insufficient_sample`). The reason records whether the fail threshold was crossed.
@@ -160,7 +167,7 @@ For regression checks, rule 1 is stricter than the PRD's "partially comparable �
 | `partially_comparable` | same dataset version with a metric identity missing on one side or incomplete coverage; or different dataset versions with at least one case matched on `(case_key, case_hash)` |
 | `not_comparable` | no matched cases |
 
-Every class carries its reasons. A comparison is always pairwise: comparing N runs (for example base, q4 and q8) means N−1 comparisons against one baseline, which the dashboard can show side by side. This narrows CMP-01's "two or more runs".
+Every class carries its reasons. A comparison selects, for each metric identity and side, the execution D-007 would select, and records the choices in `summary_json`. A comparison and a gate on the same runs therefore read the same evidence. A comparison is always pairwise: comparing N runs (for example base, q4 and q8) means N−1 comparisons against one baseline, which the dashboard can show side by side. This narrows CMP-01's "two or more runs".
 
 ## D-009 · 2026-11-16 · Provenance (correctness contract 4)
 
@@ -171,7 +178,7 @@ Every class carries its reasons. A comparison is always pairwise: comparing N ru
   - add run-level and per-target inference overrides
   - select a subset of the experiment's evaluator versions (default: all)
   - choose the dataset version (default: the experiment's `default_dataset_version_id`; required if that is empty)
-- A request that names a model version, prompt version or evaluator version the experiment does not hold gets 422. To try a new model, add a target to the experiment.
+- A request that names a model version, prompt version or evaluator version the experiment does not hold gets 422. To try a new model, add a target (`POST /experiments/{id}/targets`) or attach an evaluator version (`POST /experiments/{id}/evaluators`). Targets and evaluator attachments are append-only; past runs are unaffected because they froze their manifests.
 
 **Freezing the request:**
 - Creating a run writes `manifest_json` and `manifest_hash` in the same transaction that queues it.
@@ -197,16 +204,19 @@ Every class carries its reasons. A comparison is always pairwise: comparing N ru
 - **Async resources:** runs, evaluation executions, comparisons, regression checks and project deletions. Each row carries `lease_owner`, `lease_expires_at`, `lease_generation` and `heartbeat_at`.
 - **Dispatch:** creating any async resource inserts an `outbox_events` row in the same transaction.
   - The scheduler publishes pending rows to Celery. Task arguments carry IDs only.
-  - The scheduler republishes work that is `queued` and unclaimed for `OPENTRACE_REQUEUE_AFTER_SECONDS` (default 60), and work that is `running` with an expired lease.
+  - The scheduler republishes work that is `queued` and unclaimed for `OPENTRACE_REQUEUE_AFTER_SECONDS` (default 60), and work that is `running` or `cancelling` with an expired lease.
+  - **Initial evaluation executions** have no outbox row and no lease of their own. The run's worker executes them under the run's lease and fences on the run row. Only `rescore` executions are dispatched, leased and fenced independently, and sweeps skip `kind = initial`.
   - Two queues: `inference` (runs, evaluation executions) and `control` (comparisons, regression checks, project deletions). Each queue has its own worker process, so a CI gate never waits behind a long inference run.
 - **Leases:** a worker claims a resource row with a single guarded `UPDATE`:
   `SET lease_owner = :me, lease_expires_at = now() + ttl, lease_generation = lease_generation + 1 WHERE … AND (lease_owner IS NULL OR lease_expires_at < now())`.
   - Heartbeats extend the lease only while owner and generation still match.
   - Defaults: TTL 60 s, heartbeat every 15 s.
-- **Fencing:** every write a worker makes for a resource runs in a transaction that reads *that resource's* row `FOR SHARE` and compares the worker's lease generation. A rescore therefore fences on its evaluation execution row, not the run row. On a mismatch the write is abandoned, so an expired worker can never overwrite its replacement's results.
+- **Fencing:** every write a worker makes for a resource runs in a transaction that reads the row that holds its lease `FOR SHARE` and compares the worker's lease generation: the run row for a run and its initial evaluation execution, and the execution row for a rescore. On a mismatch the write is abandoned, so an expired worker can never overwrite its replacement's results.
 - **Retry (`POST /runs/{id}:retry`):** allowed when the run is `completed_with_errors` or `failed`.
-  - Within one transaction it moves the run and its initial evaluation execution back to `queued`, resets `failed` items to `pending` (keeping their attempt history), deletes the `error` evaluation results so they are evaluated again, and inserts an outbox row.
-  - On completion, metrics are recomputed for the whole run and a new `report_hash` is recorded (D-009). Results that were already scored are never touched.
+  - Within one transaction it moves the run and **every** evaluation execution of the run (initial and rescores) back to `queued`, resets `failed` items to `pending` (keeping their attempt history), and inserts outbox rows for the run and each rescore.
+  - `error` evaluation results are kept and upserted when re-evaluated, raising `attempt_count`. Judge usage from earlier attempts stays recorded.
+  - Rescore executions score the retried items once their outputs exist.
+  - On completion, metrics are recomputed for the whole run and each execution, and a new `report_hash` is recorded (D-009). Results that were already scored are never touched.
 - **Attempts:** inference attempts (`inference_attempts` rows) and evaluation attempts (`evaluation_results.attempt_count`) are counted separately. A scoring retry reuses the persisted output and never calls the model when an output exists.
 - **Uniqueness:** writes are upserts guarded by these constraints:
   - `run_items (run_target_id, dataset_case_id)`
@@ -231,14 +241,15 @@ Every class carries its reasons. A comparison is always pairwise: comparing N ru
 - **Metadata** uses a bounded schema: at most 32 tags, keys ≤ 64 chars, values ≤ 256 chars, serialized metadata ≤ 8 KiB. The content-like keys `prompt`, `input`, `inputs`, `output`, `outputs`, `completion`, `messages`, `response` and `content` are rejected unless capture is enabled.
 - **Error messages** are redacted and truncated to 1 KiB, and never echo request bodies.
 - **Previews and logs:** content never appears in either. Request bodies are never logged.
-- **Artifacts, exports and judge evidence:** each respects the same capture restriction.
+- **Observation artifacts and observation exports:** both respect the same capture restriction. (Judge evidence and run exports are evaluation data; see below.)
 
 **Evaluation data vs runtime observations:**
-- Evaluation datasets, batch-run outputs and judge evidence are intentional evaluation data. They are kept until the project is deleted and are labelled "Evaluation data" in the UI, separate from "Runtime observations".
+- Evaluation datasets, batch-run outputs and judge evidence are intentional evaluation data, labelled "Evaluation data" in the UI, separate from "Runtime observations". By default they are kept until the project is deleted.
 - Exports that contain evaluation content carry a sensitivity flag in `README.txt` (PRD §9.2).
 - Retention settings:
   - `observation_retention_days` deletes runtime observation rows.
   - `content_retention_days` deletes captured observation content artifacts earlier, leaving the metadata rows.
+  - `evaluation_output_retention_days` (default: keep) clears stored model outputs and judge evidence of runs older than N days. Scores, metrics, hashes and manifests stay, and the items show `output_expired`. Datasets are kept until deleted (PRD §9.2).
 - Metadata-only observations show operational behaviour (latency, status, tokens, versions). Neither the UI nor the docs present them as a measure of answer quality.
 
 **Remote judges:**
@@ -247,6 +258,7 @@ Every class carries its reasons. A comparison is always pairwise: comparing N ru
   - its adapter is `ollama` or `openai_compatible`, its endpoint host resolves only to loopback addresses, and its model is not an Ollama cloud model (tag `cloud` or ending in `-cloud`)
   Every other judge is **remote**, including judges on LAN hosts.
 - A remote judge requires both `projects.remote_judges_allowed = true` (admin-only and audited) and `data_flow_acknowledged = true` on the evaluator version. Neither is ever enabled by default.
+- The same local/remote rule classifies model endpoints. Registering or changing a remote model endpoint is admin-only (D-015), audited, and passes the egress policy (SEC-09).
 - Workers re-check both flags immediately before each judge call. Turning the project flag off therefore stops queued and running judge work; the affected results become evaluation errors with `remote_judge_not_allowed`.
 
 ## D-012 · 2026-11-16 · Tenant integrity (correctness contract 7)
@@ -312,7 +324,9 @@ Every class carries its reasons. A comparison is always pairwise: comparing N ru
 **Roles and members:**
 - Roles are owner, admin, member and viewer.
 - Admin or owner only: API keys, content capture, remote judges, remote endpoints, project deletion and member management.
-- There is no public signup. Admins create users with an initial password through `POST /members`, change roles, and deactivate users (`PATCH /members/{user_id}`); every change is audited. Deactivating a user revokes their sessions. The last owner cannot be demoted or deactivated.
+- There is no public signup. Admins create users with an initial password through `POST /members`, change roles, and deactivate users (`PATCH /members/{user_id}`). Every change is audited (`member.create`, `member.role_change`, `member.deactivate`).
+- Deactivating a user revokes their sessions and every API key they created. Demoting a user below admin revokes their `admin`-scoped keys.
+- Only owners grant or remove the owner role. Owner changes lock the workspace's owner rows `FOR UPDATE`, so two concurrent demotions can never leave zero owners. The last owner cannot be demoted or deactivated.
 
 ## D-016 · 2026-11-16 · Execution topology
 
@@ -368,5 +382,6 @@ An output longer than the limit is stored truncated with `output_truncated = tru
 
 ## D-022 · 2026-11-16 · Idempotency storage
 
-- `experiment_runs`, `dataset_versions`, `comparisons` and `regression_checks` each store `idempotency_key` and `request_hash`, with `UNIQUE (project_id, idempotency_key)` where the key is not null.
+- `experiment_runs`, `evaluation_executions` (rescores), `dataset_versions`, `comparisons` and `regression_checks` each store `idempotency_key` and `request_hash`, with `UNIQUE (project_id, idempotency_key)` where the key is not null.
+- `request_hash` covers the HTTP method, the request path (including the parent resource ID) and the canonical body. Reusing a key against a different parent therefore returns 409, never another parent's resource.
 - A retried create with the same key and the same body returns the original resource. The same key with a different body returns 409. Concurrent duplicates are resolved by the unique constraint, never by a read-then-insert check.
