@@ -1653,8 +1653,8 @@
         "Correctness contract items 1-9 map to decisions D-005..D-014",
         "Independent review finds no contradiction with the PRD that is not an explicit decision"
       ],
-      "state": "verifying",
-      "owner": "coordinator",
+      "state": "accepted",
+      "owner": null,
       "paths": [
         "docs/PRD.md",
         "docs/decisions.md",
@@ -1666,9 +1666,9 @@
         "git diff --stat 9ad4bc3 -- docs/PRD.md",
         "independent review"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M0-01.json",
+      "fingerprint": "sha256:04d42ed58d2ccec084edccf0a382a23948b20f818a847ca118ccbf8659cee839",
+      "tested_revision": "6d4152b",
       "review": {
         "status": "none",
         "findings": []
