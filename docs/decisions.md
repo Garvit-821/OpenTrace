@@ -203,7 +203,7 @@ Every class carries its reasons. A comparison selects, for each metric identity 
 - **Dispatch:** creating any async resource inserts an `outbox_events` row in the same transaction.
   - The scheduler publishes pending rows to Celery. Task arguments carry IDs only.
   - The scheduler republishes work that is `queued` and unclaimed for `OPENTRACE_REQUEUE_AFTER_SECONDS` (default 60), and work that is `running` or `cancelling` with an expired lease.
-  - **Initial evaluation executions** have no outbox row and no lease of their own. The run's worker executes them under the run's lease and fences on the run row. Only `rescore` executions are dispatched, leased and fenced independently, and sweeps skip `kind = initial`.
+  - **Initial evaluation executions** have no outbox row and no lease of their own. The run's worker executes them under the run's lease and fences on the run row. Only `rescore` executions are dispatched, leased and fenced independently. Sweeps skip `kind = initial`, and skip rescores whose run is `queued` or `running`: the run's worker dispatches those when the run finishes (see Retry).
   - Two queues: `inference` (runs, evaluation executions) and `control` (comparisons, regression checks, project deletions). Each queue has its own worker process, so a CI gate never waits behind a long inference run.
 - **Leases:** a worker claims a resource row with a single guarded `UPDATE`:
   `SET lease_owner = :me, lease_expires_at = now() + ttl, lease_generation = lease_generation + 1 WHERE … AND (lease_owner IS NULL OR lease_expires_at < now())`.
@@ -258,7 +258,7 @@ Every class carries its reasons. A comparison selects, for each metric identity 
   Every other judge is **remote**, including judges on LAN hosts.
 - A remote judge requires both `projects.remote_judges_allowed = true` (admin-only and audited) and `data_flow_acknowledged = true` on the evaluator version. Neither is ever enabled by default.
 - The same local/remote rule classifies model endpoints. Registering or changing a remote model endpoint is admin-only (D-015), audited, and passes the egress policy (SEC-09).
-- **Classification happens at connect time**, on the addresses the connection actually uses, not only at registration. A model or judge registered as local whose host later resolves to a non-loopback address is refused with `egress_denied`. This is what defeats DNS-rebinding hosts. Each endpoint stores `endpoint_scope` (`local` or `remote`), set at registration from the caller's role and the resolved addresses.
+- **Classification happens at connect time**, on the addresses the connection actually uses, not only at registration. A model or judge registered as local whose host later resolves to a non-loopback address is refused with `egress_denied`. This is what defeats DNS-rebinding hosts. Each model and each model version stores `endpoint_scope`. The scope is `local` exactly when the local test above passes at registration, and `remote` otherwise. The caller's role only decides who may save a `remote` endpoint (admins). A model version copies its model's scope when it is created, because runs and judges connect through versions.
 - Workers re-check both flags immediately before each judge call. Turning the project flag off therefore stops queued and running judge work; the affected results become evaluation errors with `remote_judge_not_allowed`.
 
 ## D-012 · 2026-11-16 · Tenant integrity (correctness contract 7)

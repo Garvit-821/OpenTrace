@@ -99,7 +99,7 @@ Outbox kinds: `run.execute`, `evaluation.execute`, `comparison.compute`, `regres
 | Table | Columns | Constraints |
 |---|---|---|
 | `models` | id, name, provider_type (`fake`/`ollama`/`openai_compatible`/`transformers`), endpoint_url, endpoint_scope (`local`/`remote`, D-011), model_identifier, secret_ref, adapter_config_json, capabilities_json, archived_at | unique (project_id, name) |
-| `model_versions` | id, model_id†, version_label, provider_type, endpoint_url, model_identifier, provider_revision, revision_pinned, tokenizer_id, chat_template_hash, quantization, weights_adapter, inference_config_json, capabilities_json, secret_ref, snapshot_json, config_hash, created_by_user_id | unique (model_id, version_label) |
+| `model_versions` | id, model_id†, version_label, provider_type, endpoint_url, endpoint_scope, model_identifier, provider_revision, revision_pinned, tokenizer_id, chat_template_hash, quantization, weights_adapter, inference_config_json, capabilities_json, secret_ref, snapshot_json, config_hash, created_by_user_id | unique (model_id, version_label) |
 | `prompt_templates` | id, name, description, archived_at | unique (project_id, name) |
 | `prompt_versions` | id, prompt_template_id†, version, messages_json, variables_json, content_hash, notes, created_by_user_id | unique (prompt_template_id, version) |
 | `datasets` | id, name, description, metadata_json, archived_at | unique (project_id, name) |
