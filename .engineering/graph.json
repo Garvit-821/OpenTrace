@@ -2223,7 +2223,8 @@
         "Rotation issues a new key and revokes the old one",
         "Scope and role checks reject under-privileged principals",
         "A project-scoped key cannot read another project; cross-workspace access returns 404",
-        "api_key.* audit events recorded"
+        "api_key.* audit events recorded",
+        "Admins create users, change roles and deactivate members (audited, sessions revoked); the last owner cannot be demoted (D-015)"
       ],
       "state": "planned",
       "owner": null,
@@ -2647,7 +2648,8 @@
         "secret_ref accepts only env:/file: forms and is never returned or echoed",
         "Unpinned revisions are flagged revision_pinned=false",
         "Connection test returns adapter health without leaking secrets",
-        "Cross-project model references are rejected by the database"
+        "Cross-project model references are rejected by the database",
+        "PATCH /models/{id} and :archive work; endpoint changes are audited; responses expose only secret_ref_set (D-009)"
       ],
       "state": "planned",
       "owner": null,
@@ -2701,7 +2703,8 @@
         "Provenance requires author and license note",
         "Case preview paginates; slices list languages/categories/tags with counts",
         "Export round-trips to the same content hash",
-        "Upload size and type limits enforced; no URL fetching"
+        "Upload size and type limits enforced; no URL fetching",
+        "Each case stores case_hash; dataset version creation honours Idempotency-Key (D-022)"
       ],
       "state": "planned",
       "owner": null,
@@ -2793,7 +2796,9 @@
         "Manifest contains every D-009 field; unknowns listed in unknown_fields",
         "Effective inference config precedence matches D-009 and its hash is stored per target",
         "Same Idempotency-Key replays; different body gets 409",
-        "Cancel on a queued run moves it to cancelled"
+        "Cancel on a queued run moves it to cancelled",
+        "Run requests only narrow/tune the experiment's targets, evaluators and dataset; foreign versions get 422 (D-009)",
+        "Unsupportable configurations get 422 unsupported_capability (D-021)"
       ],
       "state": "planned",
       "owner": null,
@@ -2840,7 +2845,9 @@
         "A queued run executes end to end with the fake adapter via a real worker process and Redis",
         "Items are written in bounded batches; the worker never loads every output into memory",
         "Re-delivering the same task does not duplicate items or results",
-        "Final status follows docs/architecture.md §5 including completed_with_errors"
+        "Final status follows docs/architecture.md §5 including completed_with_errors",
+        "Cases needing a missing capability become skipped with unsupported_capability (D-021)",
+        "Workers append bounded, redacted run_events; GET /runs/{id}/events returns them (D-021)"
       ],
       "state": "planned",
       "owner": null,
@@ -3093,7 +3100,9 @@
         "Unmatched and changed-content cases excluded from paired deltas and reported",
         "Compatibility classes and reasons per D-007/D-008",
         "Case changes: newly failed, newly passed, changed, unchanged",
-        "Latency/token deltas alongside quality"
+        "Latency/token deltas alongside quality",
+        "Pairing uses (case_key, case_hash); changed content is excluded as case_changed (D-005)",
+        "Comparability classes follow D-008"
       ],
       "state": "planned",
       "owner": null,
@@ -3134,7 +3143,8 @@
         "Fixtures produce pass, fail, warn and inconclusive exactly per D-007",
         "Hard cases failing on the candidate can never produce pass",
         "Same metric_key from different evaluators stays distinct",
-        "Thresholds are strict (equal magnitude does not cross)"
+        "Thresholds are strict (equal magnitude does not cross)",
+        "Rule aggregation, per-rule execution selection and relative zero-baseline semantics follow D-007"
       ],
       "state": "planned",
       "owner": null,
@@ -3342,7 +3352,8 @@
       "acceptance": [
         "With Redis stopped, committed runs stay queued and are dispatched after Redis returns",
         "Republishing never duplicates execution results",
-        "Dispatch attempts and errors recorded on outbox rows"
+        "Dispatch attempts and errors recorded on outbox rows",
+        "Running work with an expired lease is re-dispatched; comparisons/checks/deletions use the control queue (D-010)"
       ],
       "state": "planned",
       "owner": null,
@@ -3382,7 +3393,8 @@
       "acceptance": [
         "Killing a worker mid-run (SIGKILL) and starting another completes the run without duplicates",
         "A stale worker's late writes are rejected after takeover",
-        "Committed items are never re-run after recovery"
+        "Committed items are never re-run after recovery",
+        "Every async resource (runs, evaluation executions, comparisons, checks, deletions) is leased and fenced on its own row"
       ],
       "state": "planned",
       "owner": null,
@@ -3422,7 +3434,8 @@
         "Cancelling a running run stops between cases and keeps finished items",
         "Retry re-runs only failed items, attempt counts increase",
         "Scoring retry and rescoring never call the adapter when output exists (spy test)",
-        "Rescoring creates a new evaluation execution"
+        "Rescoring creates a new evaluation execution",
+        ":retry follows D-010 (queued again, failed items reset, error results re-evaluated, report_hash history kept)"
       ],
       "state": "planned",
       "owner": null,
@@ -3660,7 +3673,8 @@
         "Remote judge refused unless project allows and evaluator acknowledges data flow",
         "Judge failure recorded as evaluation error",
         "Self-judging flagged",
-        "Judge usage stored separately from model usage"
+        "Judge usage stored separately from model usage",
+        "Local vs remote judge classification and the per-call re-check follow D-011"
       ],
       "state": "planned",
       "owner": null,
@@ -4575,7 +4589,8 @@
       ],
       "acceptance": [
         "Every RC criterion has current evidence or an explicit unverified entry",
-        "No stale evidence (validate --evidence --strict)"
+        "No stale evidence (validate --evidence --strict)",
+        "The project owner has reviewed the agent-drafted demo dataset labels, or they stay marked pending review (D-014)"
       ],
       "state": "planned",
       "owner": null,

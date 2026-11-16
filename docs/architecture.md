@@ -7,12 +7,13 @@ This is the implementation contract for OpenTrace v0.1. It refines PRD §6–§8
 | Process | Command | Role |
 |---|---|---|
 | api | `opentrace-server api` (uvicorn) | REST API under `/api/v1`. Also serves the built dashboard from `OPENTRACE_WEB_DIST` (same origin). |
-| worker | `opentrace-server worker` (Celery) | Inference, evaluation, aggregation, comparisons, regression checks. Default concurrency 1. |
+| worker (inference) | `opentrace-server worker --queue inference` (Celery) | Runs and evaluation executions: inference, evaluation, aggregation. Default concurrency 1. |
+| worker (control) | `opentrace-server worker --queue control` (Celery) | Comparisons, regression checks, project deletions. Never calls a model, so gates never wait behind inference. |
 | scheduler | `opentrace-server scheduler` | Outbox dispatch, re-queue of unclaimed work, stale-lease recovery, retention sweeps. |
 | postgres | PostgreSQL ≥ 16 | System of record. |
 | redis | Redis | Celery broker and rate-limit counters. Never the only record of anything. |
 
-All three Python processes come from one wheel (`opentrace-server`) and one container image.
+All Python processes come from one wheel (`opentrace-server`) and one container image.
 
 ## 2. Package boundaries
 
@@ -84,7 +85,7 @@ Audit metadata never contains secrets or content.
 | Table | Columns | Constraints |
 |---|---|---|
 | `projects` | id, workspace_id, name, slug, description, content_capture_enabled (default false), content_capture_violation (`drop`/`reject`), remote_judges_allowed (default false), min_slice_sample_count (default 30), observation_retention_days, content_retention_days, settings_json, deletion_requested_at, deleted_at | unique (workspace_id, slug); unique (workspace_id, id) |
-| `project_deletions` | id, project_id, requested_by_user_id, preview_json, status, error_summary, finished_at | async action (D-013) |
+| `project_deletions` | id, project_id, requested_by_user_id, preview_json, status, error_summary, finished_at, lease_owner, lease_expires_at, lease_generation, heartbeat_at | async action (D-013) |
 | `artifacts` | id, workspace_id, project_id (nullable), kind, storage_backend, storage_key, media_type, byte_size, sha256, sensitive, created_by_user_id, created_by_api_key_id, expires_at, deleted_at | `storage_key` unique; unique (project_id, id) |
 | `outbox_events` | id (bigint identity), workspace_id, project_id, kind, resource_id, payload_json, available_at, dispatched_at, attempts, last_error | partial index on `available_at WHERE dispatched_at IS NULL` |
 
@@ -101,7 +102,7 @@ Outbox kinds: `run.execute`, `evaluation.execute`, `comparison.compute`, `regres
 | `prompt_templates` | id, name, description, archived_at | unique (project_id, name) |
 | `prompt_versions` | id, prompt_template_id†, version, messages_json, variables_json, content_hash, notes, created_by_user_id | unique (prompt_template_id, version) |
 | `datasets` | id, name, description, metadata_json, archived_at | unique (project_id, name) |
-| `dataset_versions` | id, dataset_id†, version, schema_version, case_count, content_hash, provenance_json, languages text[], source_format (`jsonl`/`csv`/`api`), source_filename, created_by_user_id | unique (dataset_id, version) |
+| `dataset_versions` | id, dataset_id†, version, schema_version, case_count, content_hash, provenance_json, languages text[], source_format (`jsonl`/`csv`/`api`), source_filename, idempotency_key, request_hash, created_by_user_id | unique (dataset_id, version); unique (project_id, idempotency_key) where not null |
 | `dataset_cases` | id, dataset_version_id†, ordinal, case_key, input_json, expected_behavior, language, category, tags text[], reference_output_json, metadata_json, case_hash | unique (dataset_version_id, case_key); index (dataset_version_id, ordinal) |
 | `evaluators` | id, name, family, implementation, description, archived_at | unique (project_id, name) |
 | `evaluator_versions` | id, evaluator_id†, version, implementation, implementation_version, family, config_json, config_hash, metric_definitions_json, judge_model_version_id† (nullable), judge_prompt_version_id† (nullable), data_flow_acknowledged | unique (evaluator_id, version) |
@@ -109,7 +110,7 @@ Outbox kinds: `run.execute`, `evaluation.execute`, `comparison.compute`, `regres
 Every table in this group is project-owned and declares `UNIQUE (project_id, id)`.
 
 Field notes:
-- `secret_ref` is `env:NAME` or `file:/path`. The API never returns the referenced value and never echoes it in errors.
+- `secret_ref` is `env:NAME` or `file:/path`. The API never returns the reference or its value; responses carry `secret_ref_set: true|false`. `snapshot_json` and run manifests never contain it (D-009). Workers read the column directly.
 - `provenance_json` holds `author`, `source`, `source_ref`, `license_note`, `collection_method`, `intended_use`, `known_limitations`, `safety_classification`, `translation` and `notes`. `license_note` and `author` are required at version creation.
 
 ### 4.4 Experiments, runs, results
@@ -120,10 +121,11 @@ Field notes:
 | `experiment_targets` | id, experiment_id†, target_label, model_version_id†, prompt_version_id† (nullable), inference_overrides_json | unique (experiment_id, target_label) |
 | `experiment_evaluators` | experiment_id†, evaluator_version_id† | PK (experiment_id, evaluator_version_id) |
 | `experiment_runs` | id, experiment_id†, dataset_version_id†, status, manifest_json, manifest_hash, engine_version, tags text[], execution_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, queued_at, started_at, finished_at, cancel_requested_at, error_summary, lease_owner, lease_expires_at, lease_generation (default 0), heartbeat_at, observed_json, progress_json, report_hash | unique (project_id, idempotency_key) where not null |
+| `run_events` | id (bigint identity), run_id†, evaluation_execution_id† (nullable), level, kind, message (≤1 KiB, redacted), details_json | index (run_id, id); the worker log (D-021) |
 | `run_targets` | id, run_id†, target_label, ordinal, model_version_id†, prompt_version_id† (nullable), model_version_snapshot_json, prompt_version_snapshot_json, effective_inference_config_json, effective_config_hash, adapter_name, status, observed_json | unique (run_id, target_label) |
 | `run_items` | id, run_id†, run_target_id†, dataset_case_id†, case_key, status, inference_attempt_count, input_hash, output_text, output_sha256, output_truncated, finish_reason, latency_ms, input_tokens, output_tokens, token_source, provider_metadata_json, error_type, error_message_redacted, started_at, finished_at | unique (run_target_id, dataset_case_id); index (run_id, status) |
 | `inference_attempts` | id, run_item_id†, attempt_no, worker_id, lease_generation, status (`succeeded`/`failed`/`abandoned`), error_type, error_message_redacted, provider_attempts, latency_ms, started_at, finished_at | unique (run_item_id, attempt_no) |
-| `evaluation_executions` | id, run_id†, kind (`initial`/`rescore`), status, manifest_json, manifest_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, lease_owner, lease_expires_at, lease_generation, error_summary | |
+| `evaluation_executions` | id, run_id†, kind (`initial`/`rescore`), status, manifest_json, manifest_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, lease_owner, lease_expires_at, lease_generation, heartbeat_at, error_summary | |
 | `evaluation_execution_evaluators` | evaluation_execution_id†, evaluator_version_id† | PK (evaluation_execution_id, evaluator_version_id) |
 | `evaluation_results` | id, evaluation_execution_id†, run_item_id†, evaluator_version_id†, metric_key, family, status (`scored`/`uncertain`/`error`/`not_applicable`), score_numeric, score_label, scale_min, scale_max, direction, explanation, evidence_json, attempt_count, judge_snapshot_json, judge_usage_json, error_type, error_message_redacted | unique (evaluation_execution_id, run_item_id, evaluator_version_id, metric_key) |
 | `run_metrics` | id, run_id†, run_target_id†, evaluation_execution_id† (nullable), evaluator_version_id† (nullable), metric_key, slice_key, slice_value, aggregation, value_numeric, numerator, denominator, eligible_count, attempted_count, inference_succeeded_count, scored_count, uncertain_count, inference_errored_count, evaluation_errored_count, not_attempted_count, coverage, insufficient_evidence, direction, family, details_json, computed_at | `UNIQUE NULLS NOT DISTINCT` (run_target_id, evaluation_execution_id, evaluator_version_id, metric_key, slice_key, slice_value, aggregation) |
@@ -139,10 +141,10 @@ Run metric columns:
 
 | Table | Columns |
 |---|---|
-| `comparisons` | id, baseline_run_id†, baseline_run_target_id†, baseline_evaluation_execution_id†, candidate_run_id†, candidate_run_target_id†, candidate_evaluation_execution_id†, mode (`paired`/`unpaired`), config_json, status, compatibility (`comparable`/`partially_comparable`/`not_comparable`), compatibility_reasons_json, summary_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary |
+| `comparisons` | id, baseline_run_id†, baseline_run_target_id†, baseline_evaluation_execution_id†, candidate_run_id†, candidate_run_target_id†, candidate_evaluation_execution_id†, baseline_report_hash, candidate_report_hash, mode (`paired`/`unpaired`), config_json, status, compatibility (`comparable`/`partially_comparable`/`not_comparable`), compatibility_reasons_json, summary_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary, lease_owner, lease_expires_at, lease_generation, heartbeat_at; unique (project_id, idempotency_key) where not null |
 | `regression_policies` | id, name, description, enabled, current_version_id, baseline_run_id† (nullable), baseline_run_target_id† (nullable), archived_at; unique (project_id, name) |
 | `regression_policy_versions` | id, policy_id†, version, rules_json, default_min_sample_count, rules_hash, created_by_user_id; unique (policy_id, version) |
-| `regression_checks` | id, policy_id†, policy_version_id†, baseline_run_id†, baseline_run_target_id†, baseline_evaluation_execution_id†, candidate_run_id†, candidate_run_target_id†, candidate_evaluation_execution_id†, status, decision (`pass`/`warn`/`fail`/`inconclusive`), results_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary |
+| `regression_checks` | id, policy_id†, policy_version_id†, baseline_run_id†, baseline_run_target_id†, candidate_run_id†, candidate_run_target_id†, baseline_report_hash, candidate_report_hash, status, decision (`pass`/`warn`/`fail`/`inconclusive`), results_json (per rule: the evaluation execution used on each side, D-007), idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary, lease_owner, lease_expires_at, lease_generation, heartbeat_at; unique (project_id, idempotency_key) where not null |
 
 These replace the PRD's `regression_events` table.
 
@@ -157,15 +159,16 @@ These replace the PRD's `regression_events` table.
 **Run:**
 ```text
 queued ──► running ──► completed
-   │          ├──────► completed_with_errors
-   │          ├──────► failed
-   │          └──────► cancelling ──► cancelled
-   └──────────────────────────────────► cancelled   (cancel before any worker claimed it)
+   ▲  │       ├──────► completed_with_errors ──┐
+   │  │       ├──────► failed ─────────────────┤
+   │  │       └──────► cancelling ──► cancelled│
+   │  └──────────────────────────────► cancelled   (cancel before any worker claimed it)
+   └───────────────────────────────────────────┘   POST :retry (D-010)
 ```
 - `created` from PRD §4.5.1 exists only inside the creating transaction. A committed run starts at `queued`, in the same transaction as its manifest and outbox row.
 - Final status:
-  - `completed`: every item succeeded and was scored.
-  - `completed_with_errors`: at least one item succeeded and at least one failed or could not be scored.
+  - `completed`: every item succeeded and every evaluator produced an outcome (`scored`, `uncertain` or `not_applicable`). Uncertain is an outcome, not an error.
+  - `completed_with_errors`: at least one item succeeded, and at least one item failed or had an evaluation error. Skipped items (D-021) also give this status.
   - `failed`: the run could not proceed, or no item produced an output.
 
 **Run item:**
@@ -173,7 +176,8 @@ queued ──► running ──► completed
 pending ──► running ──► succeeded
                ├──────► failed ──► pending   (explicit retry)
                └──────► pending              (stale-lease recovery)
-pending ──► cancelled | skipped
+pending ──► cancelled
+pending ──► skipped                          (unsupported capability, D-021)
 ```
 
 **Evaluation execution:** `queued → running → completed | completed_with_errors | failed | cancelled`.
@@ -184,7 +188,7 @@ pending ──► cancelled | skipped
 
 ### 6.1 Evaluation run
 
-1. `POST /api/v1/experiments/{id}/runs` validates scope, immutability, adapter compatibility and the merged inference config.
+1. `POST /api/v1/experiments/{id}/runs` resolves the request against the experiment (D-009), then validates scope, immutability, capabilities (D-021) and the merged inference config.
 2. In one transaction it writes:
    - `experiment_runs` (`queued`, manifest, hash)
    - `run_targets`
@@ -207,7 +211,7 @@ pending ──► cancelled | skipped
 
 ### 6.3 Comparison and regression check
 
-`POST /comparisons` and `POST /regression-checks` resolve both target refs (D-008) and use the latest completed evaluation execution unless one is named. Each creates a `queued` record plus an outbox row. The worker computes the result with the pure engines in `opentrace_core.comparison` and `opentrace_core.regression`.
+`POST /comparisons` and `POST /regression-checks` resolve both target refs (D-008). Comparisons use each side's latest `completed` or `completed_with_errors` evaluation execution unless one is named; regression checks choose per rule (D-007). Each creates a `queued` record plus an outbox row. The worker computes the result with the pure engines in `opentrace_core.comparison` and `opentrace_core.regression`.
 
 ### 6.4 Observation ingestion
 
@@ -223,16 +227,17 @@ All paths are under `/api/v1`. **Bold** rows are additions to PRD §8.2.
 |---|---|
 | Health | `GET /health/live`, `GET /health/ready` |
 | **Setup/auth** | `GET /setup/status`, `POST /setup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` |
+| **Members** | `GET/POST /members`, `PATCH /members/{user_id}` (admin; D-015) |
 | **API keys** | `GET/POST /api-keys`, `POST /api-keys/{id}:revoke`, `POST /api-keys/{id}:rotate` |
 | Projects | `GET/POST /projects`, `GET/PATCH /projects/{id}`, **`GET /projects/{id}/deletion-preview`**, **`POST /projects/{id}:delete`**, **`GET /project-deletions/{id}`** |
-| Models | `POST/GET /projects/{id}/models`, `GET /models/{id}`, `POST/GET /models/{id}/versions`, `GET /model-versions/{id}`, `POST /models/{id}:test` |
-| **Prompts** | `POST/GET /projects/{id}/prompts`, `GET /prompts/{id}`, `POST/GET /prompts/{id}/versions`, `GET /prompt-versions/{id}`, `POST /prompt-versions/{id}:render` |
-| Datasets | `POST/GET /projects/{id}/datasets`, `GET /datasets/{id}`, `POST/GET /datasets/{id}/versions`, `GET /dataset-versions/{id}`, `GET /dataset-versions/{id}/cases`, **`GET /dataset-versions/{id}/slices`**, **`GET /dataset-versions/{id}/export`** |
-| Evaluators | `POST/GET /projects/{id}/evaluators`, `GET /evaluators/{id}`, `POST/GET /evaluators/{id}/versions`, `GET /evaluator-versions/{id}`, **`GET /evaluator-implementations`** |
+| Models | `POST/GET /projects/{id}/models`, `GET /models/{id}`, **`PATCH /models/{id}`**, **`POST /models/{id}:archive`**, `POST/GET /models/{id}/versions`, `GET /model-versions/{id}`, `POST /models/{id}:test` |
+| **Prompts** | `POST/GET /projects/{id}/prompts`, `GET /prompts/{id}`, `POST /prompts/{id}:archive`, `POST/GET /prompts/{id}/versions`, `GET /prompt-versions/{id}`, `POST /prompt-versions/{id}:render` |
+| Datasets | `POST/GET /projects/{id}/datasets`, `GET /datasets/{id}`, **`POST /datasets/{id}:archive`**, `POST/GET /datasets/{id}/versions`, `GET /dataset-versions/{id}`, `GET /dataset-versions/{id}/cases`, **`GET /dataset-versions/{id}/slices`**, **`GET /dataset-versions/{id}/export`** |
+| Evaluators | `POST/GET /projects/{id}/evaluators`, `GET /evaluators/{id}`, **`POST /evaluators/{id}:archive`**, `POST/GET /evaluators/{id}/versions`, `GET /evaluator-versions/{id}`, **`GET /evaluator-implementations`** |
 | Experiments | `POST/GET /projects/{id}/experiments`, `GET /experiments/{id}`, `POST/GET /experiments/{id}/runs` |
-| Runs | `GET /projects/{id}/runs`, `GET /runs/{id}`, `POST /runs/{id}:cancel`, **`POST /runs/{id}:retry`**, `GET /runs/{id}/items`, **`GET /run-items/{id}`**, `GET /runs/{id}/metrics`, **`POST/GET /runs/{id}/evaluations`**, **`GET /evaluation-executions/{id}`**, `GET /runs/{id}/export` |
+| Runs | `GET /projects/{id}/runs`, `GET /runs/{id}`, `POST /runs/{id}:cancel`, **`POST /runs/{id}:retry`**, `GET /runs/{id}/items`, **`GET /run-items/{id}`**, `GET /runs/{id}/metrics`, **`GET /runs/{id}/events`**, **`POST/GET /runs/{id}/evaluations`**, **`GET /evaluation-executions/{id}`**, `GET /runs/{id}/export` |
 | Comparisons | `POST /comparisons`, **`GET /comparisons/{id}`**, **`GET /comparisons/{id}/cases`**, **`GET /projects/{id}/comparisons`** |
-| Regression | `POST/GET /projects/{id}/regression-policies`, **`GET/PATCH /regression-policies/{id}`**, **`POST /regression-policies/{id}/versions`**, `POST /regression-checks`, **`GET /regression-checks/{id}`**, **`GET /projects/{id}/regression-checks`** |
+| Regression | `POST/GET /projects/{id}/regression-policies`, **`GET/PATCH /regression-policies/{id}`**, **`POST /regression-policies/{id}:archive`**, **`POST /regression-policies/{id}/versions`**, `POST /regression-checks`, **`GET /regression-checks/{id}`**, **`GET /projects/{id}/regression-checks`** |
 | Observations | `POST /observations:batch`, `GET /projects/{id}/observations`, **`GET /observations/{id}`**, **`GET /projects/{id}/observations/summary`** |
 | Artifacts | `POST /artifacts`, `GET /artifacts/{id}`, **`GET /artifacts/{id}/content`** |
 | **Audit** | `GET /audit-events` (admin) |
