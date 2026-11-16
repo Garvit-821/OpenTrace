@@ -20,6 +20,9 @@ dependencies = [
     "python-multipart>=0.0.12",
 ]
 
+[project.scripts]
+opentrace-server = "opentrace_server.cli:main"
+
 [tool.uv.sources]
 opentrace-core = { workspace = true }
 opentrace-adapters = { workspace = true }

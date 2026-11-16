@@ -2,7 +2,7 @@
 UV ?= uv
 PNPM ?= COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm
 
-.PHONY: install check py-check py-lint py-type py-test py311 web-check eng fmt services-start services-stop services-status
+.PHONY: openapi install check py-check py-lint py-type py-test py311 web-check eng fmt services-start services-stop services-status
 
 install:
 	$(UV) sync --all-packages
@@ -46,3 +46,6 @@ services-stop:
 
 services-status:
 	python3 tools/devservices.py status
+
+openapi:
+	$(UV) run opentrace-server openapi > apps/server/openapi.json
