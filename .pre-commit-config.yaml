@@ -1,0 +1,26 @@
+# Install with: uvx pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: biome
+        name: biome (web)
+        entry: corepack pnpm -C apps/web exec biome check --write --no-errors-on-unmatched
+        language: system
+        files: ^apps/web/
+        pass_filenames: false
+      - id: eng-graph
+        name: engineering graph valid
+        entry: python3 tools/eng.py validate
+        language: system
+        files: ^\.engineering/graph\.json$
+        pass_filenames: false
