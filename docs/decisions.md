@@ -73,11 +73,9 @@ Counts are recorded per run target, evaluation execution, metric identity (D-008
 
 **Invariant:** `eligible = scored + uncertain + inference_errored + evaluation_errored + not_attempted`. Code asserts it and tests cover it. An evaluator may return `not_applicable` only for cases outside the metric's eligibility; those results are not counted at all.
 
-**Inference metrics** (identity `inference`, no evaluator) count outcomes differently:
-- An inference error is an *outcome*, not a gap.
-- For `error_rate`: `eligible` = all cases of the target, `scored` = `attempted`, and `inference_errored` = the numerator.
-- For latency and token metrics: `scored` = `inference_succeeded`, and failed items are reported but not part of the value.
-- For both, only `not_attempted` cases are coverage gaps (D-007 rule 3).
+**Inference metrics** (identity `inference`, no evaluator):
+- `error_rate`: an inference error is an *outcome*, not a gap. `eligible` = all cases of the target and `scored` = `attempted`, with `inference_errored` as the numerator. Its invariant is `eligible = scored + not_attempted`, and it is the one metric whose numerator counts errors. Only `not_attempted` cases are coverage gaps.
+- Latency and token metrics: `scored` = `inference_succeeded`. Failed items are coverage gaps, exactly as for evaluator metrics. A candidate that times out on its hardest cases therefore gets `incomplete_coverage` (or at best `warn` under a relaxation), never a faster-looking `pass`.
 
 Accounting rules:
 - Rates use `scored` as the denominator.
@@ -137,7 +135,7 @@ Paired comparisons use cases matched by `(case_key, case_hash)` and scored on bo
 
 1. Different dataset versions, or the metric identity missing on either side → `inconclusive` (`not_comparable`).
 2. No paired scored cases → `inconclusive` (`no_paired_results`).
-3. Any eligible case on either side without an outcome for the rule's metric (D-005: not attempted, or errored, except that inference errors are outcomes for inference metrics), without `allow_incomplete_coverage` → `inconclusive` (`incomplete_coverage`).
+3. Any eligible case on either side without an outcome for the rule's metric (D-005: not attempted or errored; inference errors are outcomes only for `error_rate`), without `allow_incomplete_coverage` → `inconclusive` (`incomplete_coverage`).
 4. Uncertain results on either side, without `allow_uncertain` → `inconclusive` (`uncertain_present`).
 5. Fail magnitude crossed and paired n ≥ `min_sample_count` → `fail` (`threshold_crossed`).
 6. Paired n < `min_sample_count` → `warn` (`insufficient_sample`). The reason records whether the fail threshold was crossed.
@@ -212,11 +210,12 @@ Every class carries its reasons. A comparison selects, for each metric identity 
   - Heartbeats extend the lease only while owner and generation still match.
   - Defaults: TTL 60 s, heartbeat every 15 s.
 - **Fencing:** every write a worker makes for a resource runs in a transaction that reads the row that holds its lease `FOR SHARE` and compares the worker's lease generation: the run row for a run and its initial evaluation execution, and the execution row for a rescore. On a mismatch the write is abandoned, so an expired worker can never overwrite its replacement's results.
-- **Retry (`POST /runs/{id}:retry`):** allowed when the run is `completed_with_errors` or `failed`.
-  - Within one transaction it moves the run and **every** evaluation execution of the run (initial and rescores) back to `queued`, resets `failed` items to `pending` (keeping their attempt history), and inserts outbox rows for the run and each rescore.
+- **Retry (`POST /runs/{id}:retry`):** allowed when the run is `completed_with_errors` or `failed`, and no evaluation execution of the run is `queued` or `running` (otherwise 409 `run_busy`).
+  - Within one transaction it moves the run and every **non-cancelled** evaluation execution of the run (initial and rescores) back to `queued`, resets `failed` items to `pending` (keeping their attempt history), and inserts an outbox row for the run only.
+  - When the run finishes, its worker inserts the outbox rows for the re-queued rescores, so they always see the retried outputs.
   - `error` evaluation results are kept and upserted when re-evaluated, raising `attempt_count`. Judge usage from earlier attempts stays recorded.
-  - Rescore executions score the retried items once their outputs exist.
   - On completion, metrics are recomputed for the whole run and each execution, and a new `report_hash` is recorded (D-009). Results that were already scored are never touched.
+- **Expired outputs:** retry and rescore return 409 `output_expired` for a run whose outputs were cleared by retention (D-011). A frozen run never receives outputs generated later.
 - **Attempts:** inference attempts (`inference_attempts` rows) and evaluation attempts (`evaluation_results.attempt_count`) are counted separately. A scoring retry reuses the persisted output and never calls the model when an output exists.
 - **Uniqueness:** writes are upserts guarded by these constraints:
   - `run_items (run_target_id, dataset_case_id)`
@@ -259,6 +258,7 @@ Every class carries its reasons. A comparison selects, for each metric identity 
   Every other judge is **remote**, including judges on LAN hosts.
 - A remote judge requires both `projects.remote_judges_allowed = true` (admin-only and audited) and `data_flow_acknowledged = true` on the evaluator version. Neither is ever enabled by default.
 - The same local/remote rule classifies model endpoints. Registering or changing a remote model endpoint is admin-only (D-015), audited, and passes the egress policy (SEC-09).
+- **Classification happens at connect time**, on the addresses the connection actually uses, not only at registration. A model or judge registered as local whose host later resolves to a non-loopback address is refused with `egress_denied`. This is what defeats DNS-rebinding hosts. Each endpoint stores `endpoint_scope` (`local` or `remote`), set at registration from the caller's role and the resolved addresses.
 - Workers re-check both flags immediately before each judge call. Turning the project flag off therefore stops queued and running judge work; the affected results become evaluation errors with `remote_judge_not_allowed`.
 
 ## D-012 · 2026-11-16 · Tenant integrity (correctness contract 7)
@@ -325,8 +325,9 @@ Every class carries its reasons. A comparison selects, for each metric identity 
 - Roles are owner, admin, member and viewer.
 - Admin or owner only: API keys, content capture, remote judges, remote endpoints, project deletion and member management.
 - There is no public signup. Admins create users with an initial password through `POST /members`, change roles, and deactivate users (`PATCH /members/{user_id}`). Every change is audited (`member.create`, `member.role_change`, `member.deactivate`).
-- Deactivating a user revokes their sessions and every API key they created. Demoting a user below admin revokes their `admin`-scoped keys.
-- Only owners grant or remove the owner role. Owner changes lock the workspace's owner rows `FOR UPDATE`, so two concurrent demotions can never leave zero owners. The last owner cannot be demoted or deactivated.
+- Deactivating a user revokes their sessions and every API key they created.
+- Scopes allowed per role: viewer `read`; member `read`, `write`, `ingest`; admin and owner all. A demotion revokes the user's keys whose scopes exceed the new role.
+- Only owners grant or remove the owner role, and only owners deactivate an owner. Every owner change (promotion, demotion, deactivation) locks the workspace's owner rows `FOR UPDATE`, so concurrent changes can never leave zero active owners. The last active owner cannot be demoted or deactivated.
 
 ## D-016 · 2026-11-16 · Execution topology
 

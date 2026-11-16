@@ -51,7 +51,7 @@ Rules:
   - Request-validation failures return 422 with `code = "validation_error"`.
   - A resource in another tenant returns 404 (`not_found`), never 403, so existence never leaks.
 - **Pagination:** cursor-based. `limit` defaults to 50 (max 500); the response carries `next_cursor` (opaque base64url of the sort key + id).
-- **Idempotency:** `POST` endpoints that create runs, dataset versions, comparisons or regression checks accept an `Idempotency-Key` header.
+- **Idempotency:** `POST` endpoints that create runs, rescores (`POST /runs/{id}/evaluations`), dataset versions, comparisons or regression checks accept an `Idempotency-Key` header (D-022).
   - Same key and same request hash → the original response.
   - Same key and a different request → 409 `idempotency_conflict`.
 - **Custom methods** use `/{id}:verb` (for example `/runs/{id}:cancel`). Route tests must cover that a custom method and a plain `GET /{id}` resolve to different handlers.
@@ -98,7 +98,7 @@ Outbox kinds: `run.execute`, `evaluation.execute`, `comparison.compute`, `regres
 
 | Table | Columns | Constraints |
 |---|---|---|
-| `models` | id, name, provider_type (`fake`/`ollama`/`openai_compatible`/`transformers`), endpoint_url, model_identifier, secret_ref, adapter_config_json, capabilities_json, archived_at | unique (project_id, name) |
+| `models` | id, name, provider_type (`fake`/`ollama`/`openai_compatible`/`transformers`), endpoint_url, endpoint_scope (`local`/`remote`, D-011), model_identifier, secret_ref, adapter_config_json, capabilities_json, archived_at | unique (project_id, name) |
 | `model_versions` | id, model_id†, version_label, provider_type, endpoint_url, model_identifier, provider_revision, revision_pinned, tokenizer_id, chat_template_hash, quantization, weights_adapter, inference_config_json, capabilities_json, secret_ref, snapshot_json, config_hash, created_by_user_id | unique (model_id, version_label) |
 | `prompt_templates` | id, name, description, archived_at | unique (project_id, name) |
 | `prompt_versions` | id, prompt_template_id†, version, messages_json, variables_json, content_hash, notes, created_by_user_id | unique (prompt_template_id, version) |
@@ -124,7 +124,7 @@ Field notes:
 | `experiment_runs` | id, experiment_id†, dataset_version_id†, status, manifest_json, manifest_hash, engine_version, tags text[], execution_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, queued_at, started_at, finished_at, cancel_requested_at, error_summary, lease_owner, lease_expires_at, lease_generation (default 0), heartbeat_at, observed_json, progress_json, report_hash | unique (project_id, idempotency_key) where not null |
 | `run_events` | id (bigint identity), run_id†, evaluation_execution_id† (nullable), level, kind, message (≤1 KiB, redacted), details_json | index (run_id, id); the worker log (D-021) |
 | `run_targets` | id, run_id†, target_label, ordinal, model_version_id†, prompt_version_id† (nullable), model_version_snapshot_json, prompt_version_snapshot_json, effective_inference_config_json, effective_config_hash, adapter_name, status, observed_json | unique (run_id, target_label) |
-| `run_items` | id, run_id†, run_target_id†, dataset_case_id†, case_key, case_hash, status, inference_attempt_count, input_hash, output_text, output_sha256, output_truncated, finish_reason, latency_ms, input_tokens, output_tokens, token_source, provider_metadata_json, error_type, error_message_redacted, started_at, finished_at | unique (run_target_id, dataset_case_id); index (run_id, status) |
+| `run_items` | id, run_id†, run_target_id†, dataset_case_id†, case_key, case_hash, status, inference_attempt_count, input_hash, output_text, output_sha256, output_truncated, output_expired, finish_reason, latency_ms, input_tokens, output_tokens, token_source, provider_metadata_json, error_type, error_message_redacted, started_at, finished_at | unique (run_target_id, dataset_case_id); index (run_id, status) |
 | `inference_attempts` | id, run_item_id†, attempt_no, worker_id, lease_generation, status (`succeeded`/`failed`/`abandoned`), error_type, error_message_redacted, provider_attempts, latency_ms, started_at, finished_at | unique (run_item_id, attempt_no) |
 | `evaluation_executions` | id, run_id†, kind (`initial`/`rescore`), status, manifest_json, manifest_hash, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, lease_owner, lease_expires_at, lease_generation, heartbeat_at, error_summary | unique (project_id, idempotency_key) where not null; lease columns used only by `rescore` (D-010) |
 | `evaluation_execution_evaluators` | evaluation_execution_id†, evaluator_version_id† | PK (evaluation_execution_id, evaluator_version_id) |
@@ -142,7 +142,7 @@ Run metric columns:
 
 | Table | Columns |
 |---|---|
-| `comparisons` | id, baseline_run_id†, baseline_run_target_id†, baseline_evaluation_execution_id†, candidate_run_id†, candidate_run_target_id†, candidate_evaluation_execution_id†, baseline_report_hash, candidate_report_hash, mode (`paired`/`unpaired`), config_json, status, compatibility (`comparable`/`partially_comparable`/`not_comparable`), compatibility_reasons_json, summary_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary, lease_owner, lease_expires_at, lease_generation, heartbeat_at; unique (project_id, idempotency_key) where not null |
+| `comparisons` | id, baseline_run_id†, baseline_run_target_id†, baseline_evaluation_execution_id† (nullable: set only when the request named one; per-metric choices are in summary_json), candidate_run_id†, candidate_run_target_id†, candidate_evaluation_execution_id† (nullable, same rule), baseline_report_hash, candidate_report_hash, mode (`paired`/`unpaired`), config_json, status, compatibility (`comparable`/`partially_comparable`/`not_comparable`), compatibility_reasons_json, summary_json, idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary, lease_owner, lease_expires_at, lease_generation, heartbeat_at; unique (project_id, idempotency_key) where not null |
 | `regression_policies` | id, name, description, enabled, current_version_id, baseline_run_id† (nullable), baseline_run_target_id† (nullable), archived_at; unique (project_id, name) |
 | `regression_policy_versions` | id, policy_id†, version, rules_json, default_min_sample_count, rules_hash, created_by_user_id; unique (policy_id, version) |
 | `regression_checks` | id, policy_id†, policy_version_id†, baseline_run_id†, baseline_run_target_id†, candidate_run_id†, candidate_run_target_id†, baseline_report_hash, candidate_report_hash, status, decision (`pass`/`warn`/`fail`/`inconclusive`), results_json (per rule: the evaluation execution used on each side, D-007), idempotency_key, request_hash, created_by_user_id, created_by_api_key_id, started_at, finished_at, error_summary, lease_owner, lease_expires_at, lease_generation, heartbeat_at; unique (project_id, idempotency_key) where not null |
@@ -181,7 +181,7 @@ pending ──► cancelled
 pending ──► skipped                          (unsupported capability, D-021)
 ```
 
-**Evaluation execution:** `queued → running → completed | completed_with_errors | failed | cancelled`, and `completed_with_errors | failed → queued` when its run is retried (D-010). The initial execution moves together with its run; rescores move on their own.
+**Evaluation execution:** `queued → running → completed | completed_with_errors | failed | cancelled`, and `completed | completed_with_errors | failed → queued` when its run is retried (D-010; cancelled executions stay cancelled). The initial execution moves together with its run; re-queued rescores are dispatched by the run's worker when the run finishes.
 
 **Comparison and regression check:** `queued → running → completed | failed`. The regression decision is stored separately from the status.
 
