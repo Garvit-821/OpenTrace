@@ -10,6 +10,8 @@ from urllib.parse import urlparse
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, text
+
 from opentrace_server.app import create_app
 from opentrace_server.settings import Settings
 
@@ -63,3 +65,27 @@ def app() -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app, raise_server_exceptions=False) as c:
         yield c
+
+
+@pytest.fixture(scope="session")
+def migrated(services: None) -> str:
+    """Migrate the test database to head once per session; returns its URL."""
+    from opentrace_server.db import migrate
+
+    migrate.upgrade(TEST_DB)
+    return TEST_DB
+
+
+@pytest.fixture
+def db(migrated: str) -> Iterator[Engine]:
+    """A migrated database that is emptied after each test (real commits, so concurrency tests work)."""
+    from opentrace_server.db.base import Base
+
+    engine = create_engine(migrated)
+    try:
+        yield engine
+    finally:
+        tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
+        with engine.begin() as conn:
+            conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+        engine.dispose()

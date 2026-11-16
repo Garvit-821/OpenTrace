@@ -2,9 +2,10 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
 from opentrace_server.errors import ApiError
 from opentrace_server.logs import RedactingFilter, redact
-from pydantic import BaseModel
 
 
 class Payload(BaseModel):

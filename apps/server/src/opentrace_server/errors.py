@@ -8,12 +8,12 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from opentrace_core.ids import new_id
-from opentrace_core.schemas.common import ErrorBody, ErrorEnvelope
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
+from opentrace_core.ids import new_id
+from opentrace_core.schemas.common import ErrorBody, ErrorEnvelope
 from opentrace_server.logs import request_id_var
 
 log = logging.getLogger(__name__)

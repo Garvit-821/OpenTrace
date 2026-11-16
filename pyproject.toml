@@ -34,6 +34,9 @@ ignore = [
     "RUF001", "RUF002", "RUF003",  # multilingual fixtures and docs contain intentional non-ASCII text
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["opentrace_core", "opentrace_adapters", "opentrace_evaluators", "opentrace_llm", "opentrace_server"]
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106", "S108", "S603", "S607"]
 "tools/**" = ["S603", "S607", "UP"]  # tools/ stays Python 3.9 compatible for hooks

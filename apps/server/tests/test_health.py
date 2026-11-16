@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 import pytest
 from fastapi.testclient import TestClient
+
 from opentrace_server.app import create_app
 from opentrace_server.settings import Settings
 
