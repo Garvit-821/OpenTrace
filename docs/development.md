@@ -16,8 +16,8 @@ Every line reads `OK`, `MISSING` (required; the line below it gives the exact re
 | Python 3.12 and 3.11 | `uv python install 3.12 3.11` | same |
 | Node.js ≥ 22.12 (24 LTS recommended) | `nvm install 24` | `nvm install 24` |
 | pnpm | `corepack enable pnpm` | same |
-| PostgreSQL ≥ 16 | `brew install postgresql@16` | `sudo apt install postgresql-16` |
-| Redis ≥ 7 | `brew install redis` | `sudo apt install redis-server` |
+| PostgreSQL ≥ 16 | `brew install postgresql@16` | `sudo apt install postgresql-16` (enable the [PGDG apt repository](https://apt.postgresql.org/) on Debian 12 / Ubuntu 22.04; default repos are < 16) |
+| Redis ≥ 7 | `brew install redis` | `sudo apt install redis-server` (use the [packages.redis.io](https://packages.redis.io/) apt repository on Debian 12 / Ubuntu 22.04; default Ubuntu 22.04 repo is < 7) |
 
 On WSL2, keep the repository on the Linux filesystem (for example `~/src/opentrace`), not under `/mnt/c`. File watching and PostgreSQL permissions are unreliable on the Windows mount. Distribution packages may also start system-wide PostgreSQL and Redis services. They use the default ports, while the development services below use their own ports, so they do not conflict.
 

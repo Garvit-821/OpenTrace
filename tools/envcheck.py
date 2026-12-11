@@ -71,7 +71,8 @@ def postgres() -> Check:
         True,
         "missing",
         "no postgres >= 16 binary found",
-        "macOS: brew install postgresql@16 · Debian/Ubuntu/WSL2: sudo apt install postgresql-16",
+        "macOS: brew install postgresql@16 · Debian/Ubuntu/WSL2: enable the PGDG apt repo "
+        "(apt.postgresql.org) for Debian 12 / Ubuntu 22.04, then sudo apt install postgresql-16",
     )
 
 
@@ -149,7 +150,8 @@ def checks() -> List[Check]:
             ["redis-server", "--version"],
             (7, 0),
             True,
-            "macOS: brew install redis · Debian/Ubuntu/WSL2: sudo apt install redis-server",
+            "macOS: brew install redis · Debian/Ubuntu/WSL2: add the packages.redis.io apt repo "
+            "for Debian 12 / Ubuntu 22.04, then sudo apt install redis-server",
         ),
         docker_compose,
         ollama,

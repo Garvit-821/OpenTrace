@@ -71,3 +71,15 @@ def test_devservices_start_is_idempotent_and_stop_works(tmp_path: Path, monkeypa
         devservices.redis_stop()
     assert not devservices.port_open(int(os.environ["OPENTRACE_DEV_PG_PORT"]))
     assert not devservices.port_open(int(os.environ["OPENTRACE_DEV_REDIS_PORT"]))
+
+
+def test_debian_ubuntu_remedies_mention_upstream_repos(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(envcheck.devservices, "find_pg_bin", lambda _name: None)
+    pg_check = envcheck.postgres()
+    assert pg_check.status == "missing"
+    assert "apt.postgresql.org" in pg_check.remedy
+
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    redis_check = next(c for c in envcheck.checks() if c.name == "Redis")
+    assert redis_check.status == "missing"
+    assert "packages.redis.io" in redis_check.remedy
