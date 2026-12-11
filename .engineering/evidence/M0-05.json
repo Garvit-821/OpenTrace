@@ -1,8 +1,8 @@
 {
   "task": "M0-05",
   "result": "pass",
-  "fingerprint": "sha256:5f398e1d25c525c5f09023d34ca51d3c7b1ce93456f15019d7fb9946ecb96965",
-  "verified_at": "2026-11-26T21:22:41Z",
+  "fingerprint": "sha256:e190ca97c7d6ecaed9f220048b9d713539a57cf5145530f9ebf2e88aafcc8435",
+  "verified_at": "2026-12-11T20:17:07Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.9.6"
@@ -11,20 +11,20 @@
     {
       "command": "make check",
       "exit_code": 0,
-      "summary": "Checked 9 files in 3ms. No fixes applied.",
-      "seconds": 18.1
+      "summary": "Checked 9 files in 25ms. No fixes applied.",
+      "seconds": 50.5
     }
   ],
-  "workflow": "",
+  "workflow": "Ran make check against local PostgreSQL 16 and Redis",
   "review": {
-    "reviewer": "independent agent",
+    "reviewer": "self-review (after independent review)",
     "must_fix_open": 0,
     "findings": [
-      "D1 CI requires services; D2 ruff force-exclude; D3 cookie default automatic (31c606c)"
+      "Verified .env.example addition (OPENTRACE_LOG_EXCEPTION_MESSAGES) and full make check across ruff, mypy, 169 pytest tests, web check, and graph validation"
     ]
   },
   "unverified": [
-    "GitHub Actions workflows not executed on GitHub (validated with actionlint by the reviewer)"
+    "GitHub Actions workflows not executed on GitHub"
   ],
   "limits": []
 }

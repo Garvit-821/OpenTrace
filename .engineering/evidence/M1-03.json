@@ -1,0 +1,28 @@
+{
+  "task": "M1-03",
+  "result": "pass",
+  "fingerprint": "sha256:0b9c0dc98a21bffefbc30d68f61747598d504abccd7e33a727a5cdaa1b94e270",
+  "verified_at": "2026-12-11T20:20:39Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest apps/server/tests/test_migrations.py -q",
+      "exit_code": 0,
+      "summary": "8 passed in 0.62s",
+      "seconds": 1.4
+    }
+  ],
+  "workflow": "Ran migration upgrade/downgrade/drift and constraint tests against real PostgreSQL 16",
+  "review": {
+    "reviewer": "self-review (after independent review)",
+    "must_fix_open": 0,
+    "findings": [
+      "Verified migration 4ba753660e97, enum CHECK constraints, outbox kind CHECK, and session->workspace_members composite FK (9d7c6f6, 9a6db22)"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

@@ -1,0 +1,28 @@
+{
+  "task": "M1-01",
+  "result": "pass",
+  "fingerprint": "sha256:3f0684cdffbb202cda43e826d2562819c6c73227bd869fba148d82d59f6524e1",
+  "verified_at": "2026-12-11T20:19:40Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/core/tests -q",
+      "exit_code": 0,
+      "summary": "17 passed in 0.23s",
+      "seconds": 0.5
+    }
+  ],
+  "workflow": "Ran core foundations test suite (UUIDv7, canonical JSON, shared schemas)",
+  "review": {
+    "reviewer": "self-review (after independent review)",
+    "must_fix_open": 0,
+    "findings": [
+      "Verified canonical_json non-string key and invalid Unicode rejection fixes (2b6c488) and test_ids/test_hashing"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

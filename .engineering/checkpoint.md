@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-11-26T21:58:28Z
+- Written: 2026-12-11T20:26:24Z
 - Handoff: clean
-- Git: `main` at `c943274 docs: add roadmap of remaining work` with 0 uncommitted path(s)
-- Accepted tasks: 5/72
+- Git: `main` at `8699b6e chore(engineering): checkpoint for handoff` with 30 uncommitted path(s)
+- Accepted tasks: 14/72
 
 ## Next action
 
-Follow 'Do these first' in ROADMAP.md: (1) re-record and re-accept stale M0-01, M0-02, M0-05; (2) fix the Debian/Ubuntu remedy pointers, then accept M0-06..M0-09; (3) accept M1-01..M1-03; (4) get M1-04 and M1-05 independently reviewed, fix, accept; (5) continue with M1-06 projects API.
+Start M1-06 Projects API and settings (next ready tasks: M1-06, M2-01)
 
 ## In progress
 
@@ -15,17 +15,46 @@ Follow 'Do these first' in ROADMAP.md: (1) re-record and re-accept stale M0-01, 
 
 ## Ready
 
-- M0-06 Environment checks and Docker-free dev services
-- M0-07 Continuation supervisor
-- M0-08 Project hooks
-- M0-09 Governance documents
-- M1-01 Core foundations: ids, canonical hashing, shared schemas
+- M1-06 Projects API and settings
+- M2-01 Core evaluation domain and protocols
 
 ## Notes
 
-- Handoff to another agent on 2026-11-27: read context.md and ROADMAP.md first.
-- All gates green at handoff: 169 Python tests, ruff, mypy, web check. Working tree clean.
-- Workstation-specific commit instructions are in .local/handoff-private.md (untracked).
+- Accepted M0-06..M0-09 (M0 complete 9/9) and M1-01..M1-05 (14/72 total); re-accepted M0-01, M0-02, M0-05, M1-02.
+- All gates green: 182 Python tests, ruff, mypy, web check, strict graph validation.
+
+## Uncommitted
+
+- ` M .engineering/evidence/M0-01.json`
+- ` M .engineering/evidence/M0-02.json`
+- ` M .engineering/evidence/M0-05.json`
+- ` M .engineering/graph.json`
+- ` M .engineering/progress.md`
+- ` M .engineering/requirements.md`
+- ` M apps/server/openapi.json`
+- ` M apps/server/src/opentrace_server/api/api_keys.py`
+- ` M apps/server/src/opentrace_server/api/auth.py`
+- ` M apps/server/src/opentrace_server/api/deps.py`
+- ` M apps/server/src/opentrace_server/api/members.py`
+- ` M apps/server/src/opentrace_server/security/ratelimit.py`
+- ` M apps/server/src/opentrace_server/services/api_keys.py`
+- ` M apps/server/src/opentrace_server/services/members.py`
+- ` M apps/server/tests/test_api_keys.py`
+- ` M apps/server/tests/test_auth.py`
+- ` M apps/server/tests/test_authorization.py`
+- ` M apps/server/tests/test_ratelimit.py`
+- ` M docs/development.md`
+- ` M tests/engineering/test_envcheck.py`
+- ` M tools/envcheck.py`
+- `?? .engineering/evidence/M0-06.json`
+- `?? .engineering/evidence/M0-07.json`
+- `?? .engineering/evidence/M0-08.json`
+- `?? .engineering/evidence/M0-09.json`
+- `?? .engineering/evidence/M1-01.json`
+- `?? .engineering/evidence/M1-02.json`
+- `?? .engineering/evidence/M1-03.json`
+- `?? .engineering/evidence/M1-04.json`
+- `?? .engineering/evidence/M1-05.json`
 
 ## Resume
 

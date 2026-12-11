@@ -1,0 +1,28 @@
+{
+  "task": "M1-04",
+  "result": "pass",
+  "fingerprint": "sha256:c826e01e87b0a31bdf759fc3b8f8ccdec4e196bfeb49e429c55bc45920828170",
+  "verified_at": "2026-12-11T20:24:14Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py apps/server/tests/test_ratelimit.py apps/server/tests/test_security_primitives.py -q",
+      "exit_code": 0,
+      "summary": "30 passed in 4.18s",
+      "seconds": 5.0
+    }
+  ],
+  "workflow": "Ran setup, auth, ratelimit, and security primitive suites against real PostgreSQL 16 and Redis",
+  "review": {
+    "reviewer": "independent agent",
+    "must_fix_open": 0,
+    "findings": [
+      "Independent review found 0 must-fix, 6 should-fix; fixed logout Bearer-vs-cookie session revocation & cookie Secure parity, multi-workspace login_failed attribution, ratelimit soonest-expiring eviction & Redis backoff, and NUL-byte rejection with tests"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

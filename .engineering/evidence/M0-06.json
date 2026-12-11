@@ -1,0 +1,42 @@
+{
+  "task": "M0-06",
+  "result": "pass",
+  "fingerprint": "sha256:81b9be10f77b233a9e79d224cf5574d767955bc1077ea9b0559b7c8d0f13268c",
+  "verified_at": "2026-12-11T20:18:09Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "python3 tools/envcheck.py",
+      "exit_code": 0,
+      "summary": "OK         Claude Code CLI (supervisor)  2.1.340",
+      "seconds": 1.9
+    },
+    {
+      "command": "python3 tools/devservices.py start && python3 tools/devservices.py status",
+      "exit_code": 0,
+      "summary": "redis: running (127.0.0.1:63799)",
+      "seconds": 0.2
+    },
+    {
+      "command": "uv run pytest tests/engineering/test_envcheck.py -q",
+      "exit_code": 0,
+      "summary": "6 passed in 1.86s",
+      "seconds": 2.1
+    }
+  ],
+  "workflow": "Ran envcheck.py, devservices start/status, and integration test on real PostgreSQL 16 and Redis",
+  "review": {
+    "reviewer": "self-review (after independent review)",
+    "must_fix_open": 0,
+    "findings": [
+      "Updated tools/envcheck.py and docs/development.md to point Debian 12 and Ubuntu 22.04 users to PGDG (apt.postgresql.org) and packages.redis.io; added unit test for remedies"
+    ]
+  },
+  "unverified": [
+    "Linux and WSL2 setup steps documented only (only macOS available on this host)"
+  ],
+  "limits": []
+}

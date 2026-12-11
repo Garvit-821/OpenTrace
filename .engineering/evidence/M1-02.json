@@ -1,0 +1,28 @@
+{
+  "task": "M1-02",
+  "result": "pass",
+  "fingerprint": "sha256:06b53983793cfeb0331f637ab7014d486dae90abaff87eba519e362c50e6fdf6",
+  "verified_at": "2026-12-11T20:24:09Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py apps/server/tests/test_logging_privacy.py apps/server/tests/test_settings.py -q",
+      "exit_code": 0,
+      "summary": "32 passed in 0.41s",
+      "seconds": 1.2
+    }
+  ],
+  "workflow": "Ran health, error, OpenAPI, log privacy, and settings tests against real PostgreSQL 16 and Redis",
+  "review": {
+    "reviewer": "self-review (after independent review)",
+    "must_fix_open": 0,
+    "findings": [
+      "Re-verified OpenAPI contract match after AwareDatetime/NO_NUL schema updates"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

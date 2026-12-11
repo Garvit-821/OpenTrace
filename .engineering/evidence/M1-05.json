@@ -1,0 +1,28 @@
+{
+  "task": "M1-05",
+  "result": "pass",
+  "fingerprint": "sha256:9d063f61450b4bfa3688ca86ced39e917c7c82cb7e417121ea7b053ea9f9197a",
+  "verified_at": "2026-12-11T20:24:50Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest apps/server/tests/test_api_keys.py apps/server/tests/test_authorization.py -q",
+      "exit_code": 0,
+      "summary": "28 passed in 3.77s",
+      "seconds": 4.6
+    }
+  ],
+  "workflow": "Ran API key and principal authorization integration suites against real PostgreSQL 16 and Redis",
+  "review": {
+    "reviewer": "independent agent (2 rounds)",
+    "must_fix_open": 0,
+    "findings": [
+      "Fixed 4 must-fix and 3 should-fix findings: lock_active_admin FOR SHARE before key/member mutations, AwareDatetime expires_at, 409 api_key_expired on expired key rotation, case-insensitive Bearer parsing without cookie fallback, savepoint on duplicate email, M1-05.paths update, and expanded test coverage"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}
