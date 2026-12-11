@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from opentrace_server.api.auth import EMAIL
+from opentrace_server.api.auth import EMAIL, NO_NUL
 from opentrace_server.api.deps import Principal, client_ip, get_db, require_admin_user
 from opentrace_server.db.models import User, WorkspaceMember
 from opentrace_server.security import passwords
@@ -24,7 +24,7 @@ Role = Literal["owner", "admin", "member", "viewer"]
 class MemberCreate(BaseModel):
     email: str = EMAIL
     password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH, description="initial password")
-    display_name: str | None = Field(default=None, max_length=120)
+    display_name: str | None = Field(default=None, max_length=120, pattern=NO_NUL)
     role: Role = "member"
 
 

@@ -31,7 +31,6 @@ ROLE_SCOPES = {
     "admin": ALL_SCOPES,
     "owner": ALL_SCOPES,
 }
-BEARER_PREFIX = "Bearer "
 KEY_TOUCH_INTERVAL = timedelta(minutes=1)
 
 
@@ -109,10 +108,13 @@ def parse_api_key(raw: str) -> str | None:
 
 
 def api_key_principal(request: Request, db: Session) -> Principal | None:
-    header = request.headers.get("Authorization", "")
-    if not header.startswith(BEARER_PREFIX):
+    header = request.headers.get("Authorization")
+    if not header:
         return None
-    raw = header[len(BEARER_PREFIX) :].strip()
+    scheme, sep, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not sep:
+        raise ApiError(401, "invalid_api_key", "The API key is invalid, expired or revoked.")
+    raw = token.strip()
     prefix = parse_api_key(raw)
     key = db.scalar(select(ApiKey).where(ApiKey.key_prefix == prefix)) if prefix else None
     now = datetime.now(UTC)
@@ -164,3 +166,19 @@ def check_project_access(principal: Principal, project_id: uuid.UUID) -> None:
     """A project-scoped key reaches only its project; anything else looks like it does not exist."""
     if principal.key_project_id is not None and principal.key_project_id != project_id:
         raise ApiError(404, "not_found", "project not found")
+
+
+def lock_active_admin(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID) -> str:
+    """Lock the acting user/membership FOR SHARE and return their current role, rejecting revoked admins."""
+    row = db.execute(
+        select(User, WorkspaceMember)
+        .join(WorkspaceMember, WorkspaceMember.user_id == User.id)
+        .where(WorkspaceMember.workspace_id == workspace_id, User.id == user_id)
+        .with_for_update(read=True)
+    ).first()
+    if row is None or not row[0].is_active:
+        raise ApiError(401, "unauthenticated", "Authentication required.")
+    role = row[1].role
+    if ROLE_RANK[role] < ROLE_RANK["admin"]:
+        raise ApiError(403, "forbidden", "This action needs a signed-in admin.")
+    return role

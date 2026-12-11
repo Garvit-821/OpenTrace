@@ -140,3 +140,57 @@ def test_two_owners_demoting_each_other_leave_one_owner(owner: TestClient, login
         owners = conn.execute(text("SELECT count(*) FROM workspace_members WHERE role = 'owner'")).scalar_one()
     assert owners == 1
     assert codes in ([200, 403], [200, 409])  # the loser is no longer an owner, or would remove the last one
+
+
+def test_require_scope_rejects_missing_scope() -> None:
+    from opentrace_server.api.deps import Principal, require_scope
+    from opentrace_server.errors import ApiError
+
+    dep = require_scope("write")
+    reader = Principal(user_id=None, workspace_id=uuid.uuid4(), role="viewer", scopes=frozenset({"read"}))
+    writer = Principal(user_id=None, workspace_id=uuid.uuid4(), role="member", scopes=frozenset({"read", "write"}))
+    assert dep(writer) is writer
+    with pytest.raises(ApiError) as exc:
+        dep(reader)
+    assert exc.value.status == 403
+
+
+def test_demoted_owner_or_deactivated_admin_rejected_in_service_layer(owner: TestClient, login_as, db: Engine) -> None:
+    from opentrace_server.api.deps import Principal
+    from opentrace_server.errors import ApiError
+    from opentrace_server.services import api_keys, members
+
+    second = add_member(owner, "owner2@example.com", "owner")
+    admin = add_member(owner, "admin2@example.com", "admin")
+    member = add_member(owner, "m@example.com", "member")
+    ws_id = uuid.UUID(owner.get("/api/v1/auth/me").json()["workspace"]["id"])
+    # Demote owner2, then call update_member with a stale Principal claiming owner2 is still an owner.
+    assert owner.patch(f"/api/v1/members/{second['user_id']}", json={"role": "viewer"}).status_code == 200
+    assert owner.patch(f"/api/v1/members/{admin['user_id']}", json={"is_active": False}).status_code == 200
+    stale_owner = Principal(
+        user_id=uuid.UUID(second["user_id"]),
+        workspace_id=ws_id,
+        role="owner",
+        scopes=frozenset({"read", "write", "ingest", "admin"}),
+    )
+    stale_admin = Principal(
+        user_id=uuid.UUID(admin["user_id"]),
+        workspace_id=ws_id,
+        role="admin",
+        scopes=frozenset({"read", "write", "ingest", "admin"}),
+    )
+    with owner.app.state.sessions() as session:
+        with pytest.raises(ApiError) as exc_role:
+            members.update_member(session, stale_owner, uuid.UUID(member["user_id"]), role="owner", is_active=None)
+        assert exc_role.value.status == 403
+        with pytest.raises(ApiError) as exc_key:
+            api_keys.create(
+                session,
+                workspace_id=ws_id,
+                name="late",
+                scopes=["read"],
+                project_id=None,
+                expires_at=None,
+                created_by=stale_admin.user_id,
+            )
+        assert exc_key.value.status == 401

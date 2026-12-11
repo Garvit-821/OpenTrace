@@ -7,10 +7,11 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy.orm import Session
 
-from opentrace_server.api.deps import Principal, client_ip, get_db, require_admin_user
+from opentrace_server.api.auth import NO_NUL
+from opentrace_server.api.deps import Principal, client_ip, get_db, lock_active_admin, require_admin_user
 from opentrace_server.db.models import ApiKey
 from opentrace_server.services import api_keys, audit
 
@@ -21,10 +22,10 @@ Scope = Literal["read", "write", "ingest", "admin"]
 
 
 class ApiKeyCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: str = Field(min_length=1, max_length=120, pattern=NO_NUL)
     scopes: list[Scope] = Field(min_length=1)
     project_id: uuid.UUID | None = Field(default=None, description="restrict the key to one project (recommended)")
-    expires_at: datetime | None = None
+    expires_at: AwareDatetime | None = None
 
 
 class ApiKeyOut(BaseModel):
@@ -84,6 +85,8 @@ def create_api_key(body: ApiKeyCreate, request: Request, db: Db, admin: Admin) -
 
 @router.post("/api-keys/{key_id}:revoke")
 def revoke_api_key(key_id: uuid.UUID, request: Request, db: Db, admin: Admin) -> ApiKeyOut:
+    if admin.user_id is not None:
+        lock_active_admin(db, admin.workspace_id, admin.user_id)
     key = api_keys.get(db, admin.workspace_id, key_id, for_update=True)
     already = key.revoked_at is not None
     api_keys.revoke(db, key)
@@ -94,6 +97,8 @@ def revoke_api_key(key_id: uuid.UUID, request: Request, db: Db, admin: Admin) ->
 
 @router.post("/api-keys/{key_id}:rotate", status_code=201)
 def rotate_api_key(key_id: uuid.UUID, request: Request, db: Db, admin: Admin) -> ApiKeyCreated:
+    if admin.user_id is not None:
+        lock_active_admin(db, admin.workspace_id, admin.user_id)
     old = api_keys.get(db, admin.workspace_id, key_id, for_update=True)
     new, raw = api_keys.rotate(db, old, admin.user_id)
     _audit(db, request, admin, "api_key.rotate", new, replaced_prefix=old.key_prefix)

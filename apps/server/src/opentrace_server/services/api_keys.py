@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from opentrace_server.api.deps import lock_active_admin
 from opentrace_server.db.models import ApiKey, Project
 from opentrace_server.errors import ApiError, not_found
 from opentrace_server.security import tokens
@@ -34,6 +35,8 @@ def create(
     rotated_from: uuid.UUID | None = None,
 ) -> tuple[ApiKey, str]:
     """Create a key and return it with the raw value, which is never stored."""
+    if created_by is not None and rotated_from is None:
+        lock_active_admin(db, workspace_id, created_by)
     if (
         project_id is not None
         and db.scalar(
@@ -44,8 +47,11 @@ def create(
         is None
     ):
         raise not_found("project")
-    if expires_at is not None and expires_at <= datetime.now(UTC):
-        raise ApiError(422, "validation_error", "expires_at must be in the future.")
+    if expires_at is not None:
+        if expires_at.tzinfo is None:
+            raise ApiError(422, "validation_error", "expires_at must include a timezone.")
+        if expires_at <= datetime.now(UTC):
+            raise ApiError(422, "validation_error", "expires_at must be in the future.")
     prefix, raw = _new_key()
     key = ApiKey(
         workspace_id=workspace_id,
@@ -72,9 +78,10 @@ def get(db: Session, workspace_id: uuid.UUID, key_id: uuid.UUID, *, for_update: 
 
 
 def list_keys(db: Session, workspace_id: uuid.UUID) -> list[ApiKey]:
-    return list(
-        db.scalars(select(ApiKey).where(ApiKey.workspace_id == workspace_id).order_by(ApiKey.created_at.desc()))
+    stmt = (
+        select(ApiKey).where(ApiKey.workspace_id == workspace_id).order_by(ApiKey.created_at.desc(), ApiKey.id.desc())
     )
+    return list(db.scalars(stmt))
 
 
 def revoke(db: Session, key: ApiKey) -> None:
@@ -86,6 +93,8 @@ def rotate(db: Session, key: ApiKey, created_by: uuid.UUID | None) -> tuple[ApiK
     """Issue a replacement with the same name, scopes, project and expiry, then revoke the old key."""
     if key.revoked_at is not None:
         raise ApiError(409, "api_key_revoked", "A revoked key cannot be rotated.")
+    if key.expires_at is not None and key.expires_at <= datetime.now(UTC):
+        raise ApiError(409, "api_key_expired", "An expired key cannot be rotated.")
     new_key, raw = create(
         db,
         workspace_id=key.workspace_id,
@@ -105,8 +114,11 @@ def revoke_for_user(
 ) -> int:
     """Revoke a user's keys: all of them, or (with keep_scopes) those whose scopes exceed the allowed set."""
     now = datetime.now(UTC)
-    query = select(ApiKey).where(
-        ApiKey.workspace_id == workspace_id, ApiKey.created_by_user_id == user_id, ApiKey.revoked_at.is_(None)
+    query = (
+        select(ApiKey)
+        .where(ApiKey.workspace_id == workspace_id, ApiKey.created_by_user_id == user_id, ApiKey.revoked_at.is_(None))
+        .order_by(ApiKey.id)
+        .with_for_update()
     )
     doomed = [k.id for k in db.scalars(query) if keep_scopes is None or not set(k.scopes) <= keep_scopes]
     if doomed:

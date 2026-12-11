@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from opentrace_server.api.deps import ROLE_SCOPES, Principal
+from opentrace_server.api.deps import ROLE_RANK, ROLE_SCOPES, Principal, lock_active_admin
 from opentrace_server.db.models import User, UserSession, WorkspaceMember
 from opentrace_server.errors import ApiError, not_found
 from opentrace_server.security import passwords
@@ -21,7 +21,7 @@ def list_members(db: Session, workspace_id: uuid.UUID) -> list[tuple[User, Works
         select(User, WorkspaceMember)
         .join(WorkspaceMember, WorkspaceMember.user_id == User.id)
         .where(WorkspaceMember.workspace_id == workspace_id)
-        .order_by(User.created_at)
+        .order_by(User.created_at, User.id)
     ).all()
     return [(r[0], r[1]) for r in rows]
 
@@ -35,22 +35,37 @@ def create(
     display_name: str | None,
     role: str,
 ) -> tuple[User, WorkspaceMember]:
-    if role == "owner" and actor.role != "owner":
+    if actor.user_id is None:
+        raise ApiError(403, "forbidden", "This action needs a signed-in admin.")
+    actor_role = lock_active_admin(db, actor.workspace_id, actor.user_id)
+    if role == "owner" and actor_role != "owner":
         raise ApiError(403, "forbidden", "Only an owner can grant the owner role.")
     problem = passwords.validate_new_password(password)
     if problem:
         raise ApiError(422, "weak_password", problem)
     user = User(email=email, display_name=display_name, password_hash=passwords.hash_password(password))
-    db.add(user)
     try:
-        db.flush()
+        with db.begin_nested():
+            db.add(user)
+            db.flush()
     except IntegrityError:
-        db.rollback()
         raise ApiError(409, "email_taken", "A user with this email already exists.") from None
     member = WorkspaceMember(workspace_id=actor.workspace_id, user_id=user.id, role=role)
     db.add(member)
     db.flush()
     return user, member
+
+
+def _lock_member_pair(
+    db: Session, workspace_id: uuid.UUID, uid: uuid.UUID, *, for_update: bool
+) -> tuple[User, WorkspaceMember] | None:
+    row = db.execute(
+        select(User, WorkspaceMember)
+        .join(WorkspaceMember, WorkspaceMember.user_id == User.id)
+        .where(WorkspaceMember.workspace_id == workspace_id, User.id == uid)
+        .with_for_update(read=not for_update)
+    ).first()
+    return (row[0], row[1]) if row is not None else None
 
 
 def update_member(
@@ -62,27 +77,35 @@ def update_member(
     is_active: bool | None,
 ) -> tuple[User, WorkspaceMember, list[str]]:
     """Apply a role and/or activation change. Returns the audit actions that happened."""
+    if actor.user_id is None:
+        raise ApiError(403, "forbidden", "This action needs a signed-in admin.")
     # Lock every owner row first: concurrent owner changes then run one at a time.
     owners = list(
         db.scalars(
             select(WorkspaceMember)
             .where(WorkspaceMember.workspace_id == actor.workspace_id, WorkspaceMember.role == "owner")
+            .order_by(WorkspaceMember.user_id)
             .with_for_update()
         )
     )
-    row = db.execute(
-        select(User, WorkspaceMember)
-        .join(WorkspaceMember, WorkspaceMember.user_id == User.id)
-        .where(WorkspaceMember.workspace_id == actor.workspace_id, User.id == user_id)
-        .with_for_update()
-    ).first()
+    # Lock actor and target in deterministic UUID order to prevent deadlocks.
+    locked: dict[uuid.UUID, tuple[User, WorkspaceMember] | None] = {}
+    for uid in sorted({actor.user_id, user_id}):
+        locked[uid] = _lock_member_pair(db, actor.workspace_id, uid, for_update=(uid == user_id))
+    actor_row = locked[actor.user_id]
+    if actor_row is None or not actor_row[0].is_active:
+        raise ApiError(401, "unauthenticated", "Authentication required.")
+    actor_role = actor_row[1].role
+    if ROLE_RANK[actor_role] < ROLE_RANK["admin"]:
+        raise ApiError(403, "forbidden", "This action needs a signed-in admin.")
+    row = locked[user_id]
     if row is None:
         raise not_found("member")
     user, member = row
     new_role = role if role is not None else member.role
     new_active = is_active if is_active is not None else user.is_active
     touches_owner = member.role == "owner" or new_role == "owner"
-    if touches_owner and (new_role != member.role or new_active != user.is_active) and actor.role != "owner":
+    if touches_owner and (new_role != member.role or new_active != user.is_active) and actor_role != "owner":
         raise ApiError(403, "forbidden", "Only an owner can change an owner.")
     if member.role == "owner" and user.is_active and (new_role != "owner" or not new_active):
         active_owner_ids = set(
