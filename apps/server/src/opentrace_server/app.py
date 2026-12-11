@@ -7,7 +7,7 @@ from fastapi import FastAPI
 import opentrace_server
 from opentrace_core.schemas.common import ErrorEnvelope
 from opentrace_server import errors, logs
-from opentrace_server.api import api_keys, auth, health, members
+from opentrace_server.api import api_keys, auth, health, members, projects
 from opentrace_server.db.session import make_engine, make_sessionmaker
 from opentrace_server.security.ratelimit import Limiter
 from opentrace_server.settings import Settings, get_settings
@@ -36,4 +36,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(api_keys.router, prefix=API_PREFIX)
     app.include_router(members.router, prefix=API_PREFIX)
+    app.include_router(projects.router, prefix=API_PREFIX)
     return app
