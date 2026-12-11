@@ -19,6 +19,7 @@ from opentrace_server.api.deps import (
     client_ip,
     get_db,
     require_principal,
+    session_principal,
 )
 from opentrace_server.db.models import User, Workspace, WorkspaceMember
 from opentrace_server.errors import ApiError
@@ -28,7 +29,8 @@ from opentrace_server.services import audit, auth
 router = APIRouter(tags=["auth"])
 Db = Annotated[Session, Depends(get_db)]
 
-EMAIL = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+EMAIL = Field(min_length=3, max_length=254, pattern=r"^[^\x00@\s]+@[^\x00@\s]+\.[^\x00@\s]+$")
+NO_NUL = r"^[^\x00]*$"
 LOGIN_WINDOW = 15 * 60
 LOGIN_LIMIT_PER_EMAIL = 5
 LOGIN_LIMIT_PER_IP = 30
@@ -41,11 +43,11 @@ class SetupStatus(BaseModel):
 
 
 class SetupRequest(BaseModel):
-    bootstrap_token: str = Field(min_length=1, max_length=512)
+    bootstrap_token: str = Field(min_length=1, max_length=512, pattern=NO_NUL)
     email: str = EMAIL
     password: str = Field(min_length=1, max_length=passwords.MAX_LENGTH)
-    display_name: str | None = Field(default=None, max_length=120)
-    workspace_name: str = Field(default="Default workspace", min_length=1, max_length=120)
+    display_name: str | None = Field(default=None, max_length=120, pattern=NO_NUL)
+    workspace_name: str = Field(default="Default workspace", min_length=1, max_length=120, pattern=NO_NUL)
 
 
 class LoginRequest(BaseModel):
@@ -152,11 +154,11 @@ def login(body: LoginRequest, request: Request, response: Response, db: Db) -> S
     result = auth.open_session(db, user, client_ip=ip, user_agent=request.headers.get("user-agent")) if user else None
     if user is None or result is None:
         known = auth.find_user(db, body.email)
-        workspace_id = db.scalar(
-            select(WorkspaceMember.workspace_id).where(WorkspaceMember.user_id == known.id)
-            if known
-            else select(Workspace.id).order_by(Workspace.created_at)
-        )
+        if known is not None:
+            workspace_id = db.scalar(select(WorkspaceMember.workspace_id).where(WorkspaceMember.user_id == known.id))
+        else:
+            ws_ids = list(db.scalars(select(Workspace.id).limit(2)))
+            workspace_id = ws_ids[0] if len(ws_ids) == 1 else None
         if workspace_id is not None:
             audit.record(
                 db,
@@ -175,20 +177,21 @@ def login(body: LoginRequest, request: Request, response: Response, db: Db) -> S
 
 
 @router.post("/auth/logout", status_code=204)
-def logout(
-    request: Request, response: Response, db: Db, principal: Annotated[Principal, Depends(require_principal)]
-) -> None:
-    if principal.session_id:
-        auth.revoke_session(db, principal.session_id)
-        audit.record(
-            db,
-            workspace_id=principal.workspace_id,
-            action="auth.logout",
-            actor_user_id=principal.user_id,
-            client_ip=client_ip(request),
-        )
-    response.delete_cookie(SESSION_COOKIE, path="/")
-    response.delete_cookie(CSRF_COOKIE, path="/")
+def logout(request: Request, response: Response, db: Db) -> None:
+    principal = session_principal(request, db)
+    if principal is None or principal.session_id is None:
+        raise ApiError(401, "unauthenticated", "Authentication required.")
+    auth.revoke_session(db, principal.session_id)
+    audit.record(
+        db,
+        workspace_id=principal.workspace_id,
+        action="auth.logout",
+        actor_user_id=principal.user_id,
+        client_ip=client_ip(request),
+    )
+    secure = request.app.state.settings.secure_cookies
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=secure, samesite="lax")
+    response.delete_cookie(CSRF_COOKIE, path="/", httponly=False, secure=secure, samesite="lax")
 
 
 @router.get("/auth/me")

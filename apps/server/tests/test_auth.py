@@ -107,3 +107,50 @@ def test_deactivated_users_and_expired_sessions_are_rejected(owner: TestClient, 
         conn.execute(text("UPDATE users SET is_active = false"))
     assert owner.get("/api/v1/auth/me").status_code == 401
     assert fresh_client(owner).post("/api/v1/auth/login", json=CREDS).status_code == 401
+
+
+def test_logout_revokes_cookie_session_even_with_bearer_and_rejects_missing_cookie(
+    owner: TestClient, new_client, bearer
+) -> None:
+    raw = owner.post("/api/v1/api-keys", json={"name": "k", "scopes": ["read"]}).json()["key"]
+    assert new_client().post("/api/v1/auth/logout", headers=bearer(raw)).status_code == 401
+    stolen = owner.cookies["ot_session"]
+    resp = owner.post("/api/v1/auth/logout", headers=bearer(raw))
+    assert resp.status_code == 204
+    assert "ot_session" not in owner.cookies
+    replay = fresh_client(owner)
+    replay.cookies.set("ot_session", stolen)
+    assert replay.get("/api/v1/auth/me").status_code == 401
+
+
+def test_logout_sets_secure_flag_on_https(owner: TestClient, make_app) -> None:
+    app = make_app(OPENTRACE_BASE_URL="https://opentrace.example.com")
+    with TestClient(app, base_url="https://opentrace.example.com") as client:
+        client.post("/api/v1/auth/login", json=CREDS)
+        resp = client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": client.cookies["ot_csrf"]})
+    assert resp.status_code == 204
+    cookies = set_cookie_headers(resp)
+    assert "Secure" in cookies["ot_session"]
+    assert "Secure" in cookies["ot_csrf"]
+
+
+def test_login_audit_and_multi_workspace_unknown_email_isolation(owner: TestClient, db: Engine) -> None:
+    import uuid
+
+    assert fresh_client(owner).post("/api/v1/auth/login", json=CREDS).status_code == 200
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO workspaces (id, name, slug) VALUES (:i, 'Other', 'other')"), {"i": uuid.uuid4()})
+    assert (
+        fresh_client(owner)
+        .post("/api/v1/auth/login", json={"email": "ghost@example.com", "password": "wrong password!!"})
+        .status_code
+        == 401
+    )
+    with db.connect() as conn:
+        actions = conn.execute(text("SELECT action FROM audit_events ORDER BY created_at")).scalars().all()
+    assert actions == ["auth.setup", "auth.login"]
+
+
+def test_nul_byte_in_login_email_returns_422(owner: TestClient) -> None:
+    resp = fresh_client(owner).post("/api/v1/auth/login", json={"email": "a\x00@b.com", "password": "wrong password!!"})
+    assert resp.status_code == 422
