@@ -26,9 +26,9 @@ class Login:
     csrf_token: str
 
 
-def slugify(name: str) -> str:
+def slugify(name: str, *, fallback: str = "workspace") -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    return slug[:48] or "workspace"
+    return slug[:48].rstrip("-") or fallback
 
 
 def user_count(db: Session) -> int:
