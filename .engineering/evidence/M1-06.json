@@ -1,0 +1,28 @@
+{
+  "task": "M1-06",
+  "result": "pass",
+  "fingerprint": "sha256:4989f14c01aef52b38bf684836fa91553d42464128bb52271eb96c5eed0dc6a1",
+  "verified_at": "2026-12-11T20:37:09Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest apps/server/tests/test_projects.py -q",
+      "exit_code": 0,
+      "summary": "7 passed in 1.58s",
+      "seconds": 2.6
+    }
+  ],
+  "workflow": "Ran Projects API CRUD, cursor pagination, admin setting audit, and cross-tenant/key-scope isolation tests against PostgreSQL 16 and Redis",
+  "review": {
+    "reviewer": "independent agent (2 rounds)",
+    "must_fix_open": 0,
+    "findings": [
+      "Fixed 2 must-fix and 3 should-fix findings: strict cursor type/alphabet check, slugify trailing-hyphen truncation, blank name validation, expired admin key check in _require_admin_actor, scalar audit metadata, and expanded integration coverage"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

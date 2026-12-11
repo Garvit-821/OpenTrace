@@ -2101,8 +2101,8 @@
         "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q"
       ],
       "evidence": ".engineering/evidence/M1-02.json",
-      "fingerprint": "sha256:06b53983793cfeb0331f637ab7014d486dae90abaff87eba519e362c50e6fdf6",
-      "tested_revision": "8699b6e",
+      "fingerprint": "sha256:fbfc89ead3eb9e6c34e0963af65361581c680e0e76ff758ab1aa8497aff5b376",
+      "tested_revision": "a16ab59",
       "review": {
         "status": "none",
         "findings": []
@@ -2193,8 +2193,8 @@
         "uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py -q"
       ],
       "evidence": ".engineering/evidence/M1-04.json",
-      "fingerprint": "sha256:c826e01e87b0a31bdf759fc3b8f8ccdec4e196bfeb49e429c55bc45920828170",
-      "tested_revision": "8699b6e",
+      "fingerprint": "sha256:1d10adcb11fedde300c4f9d29f7c3eec275558cae26ca6c2e9945e29c5ec41a8",
+      "tested_revision": "a16ab59",
       "review": {
         "status": "none",
         "findings": []
@@ -2276,19 +2276,20 @@
         "Changing content capture or remote judges requires admin and writes audit events",
         "Viewer/member permissions enforced; other workspaces' projects return 404"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "apps/server/src/opentrace_server/api/projects.py",
+        "apps/server/src/opentrace_server/api/pagination.py",
         "apps/server/src/opentrace_server/services/projects.py",
         "apps/server/tests/test_projects.py"
       ],
       "verification": [
         "uv run pytest apps/server/tests/test_projects.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M1-06.json",
+      "fingerprint": "sha256:4989f14c01aef52b38bf684836fa91553d42464128bb52271eb96c5eed0dc6a1",
+      "tested_revision": "a16ab59",
       "review": {
         "status": "none",
         "findings": []
