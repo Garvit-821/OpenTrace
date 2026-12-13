@@ -3,38 +3,19 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from opentrace_server.api.deps import Principal, check_project_access, lock_active_admin
+from opentrace_server.api.deps import Principal, check_project_access, require_active_admin_actor
 from opentrace_server.api.pagination import decode_ts_cursor, encode_ts_cursor
-from opentrace_server.db.models import ApiKey, Project
+from opentrace_server.db.models import Project
 from opentrace_server.errors import ApiError, not_found
 from opentrace_server.services import auth
 
-
-def _require_admin_actor(db: Session, actor: Principal) -> None:
-    if "admin" not in actor.scopes:
-        raise ApiError(403, "forbidden", "Only an admin can change capture or remote-judge settings.")
-    if actor.user_id is not None:
-        lock_active_admin(db, actor.workspace_id, actor.user_id)
-    elif actor.api_key_id is not None:
-        key = db.scalar(
-            select(ApiKey)
-            .where(ApiKey.id == actor.api_key_id, ApiKey.workspace_id == actor.workspace_id)
-            .with_for_update(read=True)
-        )
-        if (
-            key is None
-            or key.revoked_at is not None
-            or (key.expires_at is not None and key.expires_at <= datetime.now(UTC))
-            or "admin" not in key.scopes
-        ):
-            raise ApiError(401, "invalid_api_key", "The API key is invalid, expired or revoked.")
+_ADMIN_SETTINGS_MSG = "Only an admin can change capture or remote-judge settings."
 
 
 def create(
@@ -57,7 +38,7 @@ def create(
     if actor.key_project_id is not None:
         raise ApiError(403, "forbidden", "A project-scoped API key cannot create projects.")
     if content_capture_enabled is not None or remote_judges_allowed is not None:
-        _require_admin_actor(db, actor)
+        require_active_admin_actor(db, actor, message=_ADMIN_SETTINGS_MSG)
     resolved_slug = slug if slug is not None else auth.slugify(name, fallback="project")
     project = Project(
         workspace_id=actor.workspace_id,
@@ -127,7 +108,7 @@ def update(
     check_project_access(actor, project_id)
     admin_fields = fields_set & {"content_capture_enabled", "remote_judges_allowed"}
     if admin_fields:
-        _require_admin_actor(db, actor)
+        require_active_admin_actor(db, actor, message=_ADMIN_SETTINGS_MSG)
     project = get(db, actor, project_id, for_update=True)
 
     audits: list[tuple[str, dict[str, Any]]] = []

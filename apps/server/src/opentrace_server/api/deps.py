@@ -182,3 +182,26 @@ def lock_active_admin(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID) 
     if ROLE_RANK[role] < ROLE_RANK["admin"]:
         raise ApiError(403, "forbidden", "This action needs a signed-in admin.")
     return role
+
+
+def require_active_admin_actor(db: Session, actor: Principal, *, message: str) -> None:
+    """Verify `actor` currently holds an active admin role or unexpired/unrevoked admin API key."""
+    if "admin" not in actor.scopes:
+        raise ApiError(403, "forbidden", message)
+    if actor.user_id is not None:
+        lock_active_admin(db, actor.workspace_id, actor.user_id)
+    elif actor.api_key_id is not None:
+        key = db.scalar(
+            select(ApiKey)
+            .where(ApiKey.id == actor.api_key_id, ApiKey.workspace_id == actor.workspace_id)
+            .with_for_update(read=True)
+        )
+        if (
+            key is None
+            or key.revoked_at is not None
+            or (key.expires_at is not None and key.expires_at <= datetime.now(UTC))
+            or "admin" not in key.scopes
+        ):
+            raise ApiError(401, "invalid_api_key", "The API key is invalid, expired or revoked.")
+    else:
+        raise ApiError(401, "unauthenticated", "Authentication required.")

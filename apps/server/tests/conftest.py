@@ -6,6 +6,7 @@ import os
 import socket
 import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
@@ -136,11 +137,12 @@ OWNER = {"email": "owner@example.com", "password": "correct horse battery"}
 
 
 @pytest.fixture
-def make_app(db: Engine, migrated: str) -> Iterator[Callable[..., FastAPI]]:
+def make_app(db: Engine, migrated: str, tmp_path: Path) -> Iterator[Callable[..., FastAPI]]:
     """Build the real application on this session's empty database, with its own rate-limit counters."""
     created: list[FastAPI] = []
 
     def _make(**overrides: object) -> FastAPI:
+        overrides.setdefault("OPENTRACE_STORAGE_PATH", str(tmp_path / "artifacts"))
         application = create_app(make_settings(DATABASE_URL=migrated, **overrides))
         # Real Redis, but a unique key prefix per app: no flushing, so parallel sessions cannot interfere.
         application.state.limiter = Limiter(TEST_REDIS, prefix=f"ot:test:{uuid.uuid4().hex}:")
