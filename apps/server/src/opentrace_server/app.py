@@ -7,10 +7,11 @@ from fastapi import FastAPI
 import opentrace_server
 from opentrace_core.schemas.common import ErrorEnvelope
 from opentrace_server import errors, logs
-from opentrace_server.api import api_keys, auth, health, members, projects
+from opentrace_server.api import api_keys, artifacts, auth, health, members, projects
 from opentrace_server.db.session import make_engine, make_sessionmaker
 from opentrace_server.security.ratelimit import Limiter
 from opentrace_server.settings import Settings, get_settings
+from opentrace_server.storage import make_store
 
 API_PREFIX = "/api/v1"
 
@@ -31,10 +32,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = make_engine(settings.database_url, settings.dependency_timeout_seconds)
     app.state.sessions = make_sessionmaker(app.state.engine)
     app.state.limiter = Limiter(settings.redis_url, settings.dependency_timeout_seconds)
+    app.state.storage = make_store(settings)
     errors.install(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(api_keys.router, prefix=API_PREFIX)
     app.include_router(members.router, prefix=API_PREFIX)
     app.include_router(projects.router, prefix=API_PREFIX)
+    app.include_router(artifacts.router, prefix=API_PREFIX)
     return app

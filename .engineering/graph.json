@@ -2101,8 +2101,8 @@
         "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q"
       ],
       "evidence": ".engineering/evidence/M1-02.json",
-      "fingerprint": "sha256:fbfc89ead3eb9e6c34e0963af65361581c680e0e76ff758ab1aa8497aff5b376",
-      "tested_revision": "a16ab59",
+      "fingerprint": "sha256:0a402cec3f1ddb3448ea151ab43a86005356795d42663ff3a5796e94971e1608",
+      "tested_revision": "78fe59b",
       "review": {
         "status": "none",
         "findings": []
@@ -2143,8 +2143,8 @@
         "uv run pytest apps/server/tests/test_migrations.py -q"
       ],
       "evidence": ".engineering/evidence/M1-03.json",
-      "fingerprint": "sha256:0b9c0dc98a21bffefbc30d68f61747598d504abccd7e33a727a5cdaa1b94e270",
-      "tested_revision": "8699b6e",
+      "fingerprint": "sha256:f8077e334c113983bd9c949eb43059885c0743ff30821715b1f4a3ea604c108c",
+      "tested_revision": "78fe59b",
       "review": {
         "status": "none",
         "findings": []
@@ -2245,8 +2245,8 @@
         "uv run pytest apps/server/tests/test_api_keys.py apps/server/tests/test_authorization.py -q"
       ],
       "evidence": ".engineering/evidence/M1-05.json",
-      "fingerprint": "sha256:9d063f61450b4bfa3688ca86ced39e917c7c82cb7e417121ea7b053ea9f9197a",
-      "tested_revision": "8699b6e",
+      "fingerprint": "sha256:e56cd946c79a8ddbcbfa0ebad1c0e78c6efe84f413189fb1b7072acf8426a0c2",
+      "tested_revision": "78fe59b",
       "review": {
         "status": "none",
         "findings": []
@@ -2288,8 +2288,8 @@
         "uv run pytest apps/server/tests/test_projects.py -q"
       ],
       "evidence": ".engineering/evidence/M1-06.json",
-      "fingerprint": "sha256:4989f14c01aef52b38bf684836fa91553d42464128bb52271eb96c5eed0dc6a1",
-      "tested_revision": "a16ab59",
+      "fingerprint": "sha256:b3b22f811cf4a9e310e9f0b163de44285a445de1cfcb8bfd1b954692ad6d30a5",
+      "tested_revision": "78fe59b",
       "review": {
         "status": "none",
         "findings": []
@@ -2317,7 +2317,7 @@
         "Downloads require scope and project access; sensitive artifacts require admin",
         "artifact.download audit events recorded"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "apps/server/src/opentrace_server/storage/",
@@ -2328,9 +2328,9 @@
       "verification": [
         "uv run pytest apps/server/tests/test_artifacts.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M1-07.json",
+      "fingerprint": "sha256:3e9c042b9767646197524b7874b548bc20ec2361fe90d18e4016bfc7267282f5",
+      "tested_revision": "78fe59b",
       "review": {
         "status": "none",
         "findings": []

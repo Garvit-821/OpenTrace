@@ -1,8 +1,8 @@
 {
   "task": "M1-02",
   "result": "pass",
-  "fingerprint": "sha256:fbfc89ead3eb9e6c34e0963af65361581c680e0e76ff758ab1aa8497aff5b376",
-  "verified_at": "2026-12-11T20:36:45Z",
+  "fingerprint": "sha256:0a402cec3f1ddb3448ea151ab43a86005356795d42663ff3a5796e94971e1608",
+  "verified_at": "2026-12-28T23:11:13Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.9.6"
@@ -20,7 +20,7 @@
     "reviewer": "self-review (after independent review)",
     "must_fix_open": 0,
     "findings": [
-      "Re-verified after wiring projects router into app.py and regenerating openapi.json"
+      "Re-verified after wiring storage/artifacts into app.py and updating OpenAPI 3.1 schema"
     ]
   },
   "unverified": [],
