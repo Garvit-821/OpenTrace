@@ -1756,8 +1756,8 @@
         "uv run pytest -q"
       ],
       "evidence": ".engineering/evidence/M0-03.json",
-      "fingerprint": "sha256:d1182b1c90e6b43e53fdb54c47be57c38462f1ea014381c851ece082da5b5c4b",
-      "tested_revision": "b524e12",
+      "fingerprint": "sha256:327a39a311daadd6dc5db2cc68628f4659e2abc3fdbba43ef357f5891c6b5f9d",
+      "tested_revision": "31fcb60",
       "review": {
         "status": "none",
         "findings": []
