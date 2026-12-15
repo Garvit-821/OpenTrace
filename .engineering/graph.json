@@ -2362,18 +2362,19 @@
         "CLI exits 3 on usage/operational errors; --json prints machine-readable output",
         "Live test against the running API passes"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
+        "packages/sdk/pyproject.toml",
         "packages/sdk/src/opentrace_llm/",
         "packages/sdk/tests/"
       ],
       "verification": [
         "uv run pytest packages/sdk/tests -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M1-08.json",
+      "fingerprint": "sha256:2e385ded3366612fae35ed4445e07924e6ba756fea0e3d65608369253f795aed",
+      "tested_revision": "394981a",
       "review": {
         "status": "none",
         "findings": []

@@ -1,0 +1,28 @@
+{
+  "task": "M1-08",
+  "result": "pass",
+  "fingerprint": "sha256:2e385ded3366612fae35ed4445e07924e6ba756fea0e3d65608369253f795aed",
+  "verified_at": "2026-12-28T23:23:38Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/sdk/tests -q",
+      "exit_code": 0,
+      "summary": "19 passed in 2.66s",
+      "seconds": 2.9
+    }
+  ],
+  "workflow": "Ran SDK mock-transport, CLI unit, boundary, and live opentrace-server HTTP + opentrace CLI integration tests against PostgreSQL 16 and Redis",
+  "review": {
+    "reviewer": "independent agent (2 rounds)",
+    "must_fix_open": 0,
+    "findings": [
+      "Fixed 4 must-fix and 5 should-fix findings: strict URL/key/numeric validation, HTTP-date Retry-After & overflow-safe backoff, RequestError without auth-header cause retention, safe init path/OSError/symlink checks, typed UNSET project update, --clear-description, error details, and live server integration isolation"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

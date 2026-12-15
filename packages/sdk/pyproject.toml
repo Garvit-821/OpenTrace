@@ -11,6 +11,9 @@ dependencies = [
     "click>=8.1",
 ]
 
+[project.scripts]
+opentrace = "opentrace_llm.cli:main"
+
 [tool.uv.sources]
 opentrace-core = { workspace = true }
 
