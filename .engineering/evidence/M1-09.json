@@ -1,0 +1,52 @@
+{
+  "task": "M1-09",
+  "result": "pass",
+  "fingerprint": "sha256:e721afe90b65b11388e1e974e26bde8203ae2b9c2f04b3387a63d7f672af54ad",
+  "verified_at": "2026-12-28T23:43:50Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -C apps/web check",
+      "exit_code": 0,
+      "summary": "Checked 19 files in 9ms. No fixes applied.",
+      "seconds": 2.6
+    },
+    {
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_web_static.py -q",
+      "exit_code": 0,
+      "summary": "3 passed in 0.77s",
+      "seconds": 1.6
+    },
+    {
+      "command": "python3 -c \"import pathlib, sys; p = pathlib.Path('apps/web/dist'); files = [p / 'index.html', *(p / 'assets').glob('*.css')]; sys.exit(any('http://' in f.read_text() or 'https://' in f.read_text() for f in files))\"",
+      "exit_code": 0,
+      "summary": "",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run ruff check .",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 53 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "Built SPA bundle with Vite, verified Vitest/RTL UI workflow tests, and ran server SpaFallbackMiddleware static + end-to-end PostgreSQL/Redis setup/CSRF/login/projects/logout integration test",
+  "review": {
+    "reviewer": "independent agent (f2577029-e225-43ea-9f23-4e1d5665f935)",
+    "must_fix_open": 0,
+    "findings": [
+      "Resolved all 6 must_fix, 7 should_fix, 3 nice, and 2 follow-up nice items; final re-review passed with must_fix_open == 0"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

@@ -1,5 +1,7 @@
+from collections.abc import Callable
 from pathlib import Path
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from opentrace_server.app import create_app
@@ -25,6 +27,10 @@ def test_spa_serves_index_assets_and_blocks_traversal_and_api_fallback(tmp_path:
     outside = tmp_path / "secret.txt"
     outside.write_text("top-secret", encoding="utf-8")
     (dist / "escape.txt").symlink_to(outside)
+    sym_assets_dir = tmp_path / "outside-assets"
+    sym_assets_dir.mkdir()
+    (sym_assets_dir / "leak.js").write_text("secret-js", encoding="utf-8")
+    (assets / "linked").symlink_to(sym_assets_dir)
 
     app = create_app(_settings(dist))
     with TestClient(app, raise_server_exceptions=False) as client:
@@ -34,6 +40,9 @@ def test_spa_serves_index_assets_and_blocks_traversal_and_api_fallback(tmp_path:
         assert root.headers["cache-control"] == "no-cache"
         assert root.headers["x-content-type-options"] == "nosniff"
         assert root.headers["x-frame-options"] == "DENY"
+        assert root.headers["referrer-policy"] == "same-origin"
+        assert "default-src 'self'" in root.headers["content-security-policy"]
+        assert "frame-ancestors 'none'" in root.headers["content-security-policy"]
 
         # SPA client routes fall back to index.html; HEAD works too.
         spa = client.get("/projects/123")
@@ -47,6 +56,7 @@ def test_spa_serves_index_assets_and_blocks_traversal_and_api_fallback(tmp_path:
         assert "console.log('ok')" in js.text
         assert js.headers["cache-control"] == "public, max-age=31536000, immutable"
         assert client.get("/assets/missing.js").status_code == 404
+        assert client.get("/%61ssets/missing.js").status_code == 404
 
         # API 404s never fall back to index.html; non-GET methods never serve SPA HTML.
         api_404 = client.get("/api/v1/does-not-exist")
@@ -56,9 +66,10 @@ def test_spa_serves_index_assets_and_blocks_traversal_and_api_fallback(tmp_path:
         assert client.post("/projects/123").status_code == 404
 
         # Traversal and symlinks never serve outside files (fall back to index.html or 404, never secret.txt).
-        for probe in ("/%2e%2e/secret.txt", "/assets/../secret.txt", "/escape.txt"):
+        for probe in ("/%2e%2e/secret.txt", "/assets/../secret.txt", "/escape.txt", "/assets/linked/leak.js"):
             r = client.get(probe)
             assert "top-secret" not in r.text
+            assert "secret-js" not in r.text
 
 
 def test_missing_or_symlinked_web_dist_does_not_serve_spa(tmp_path: Path) -> None:
@@ -67,9 +78,59 @@ def test_missing_or_symlinked_web_dist_does_not_serve_spa(tmp_path: Path) -> Non
     (real / "index.html").write_text("<html>SPA</html>", encoding="utf-8")
     sym = tmp_path / "sym-dist"
     sym.symlink_to(real)
+    sym_index_dist = tmp_path / "sym-index-dist"
+    sym_index_dist.mkdir()
+    (sym_index_dist / "index.html").symlink_to(real / "index.html")
 
-    for candidate in (None, tmp_path / "missing", sym):
+    for candidate in (None, tmp_path / "missing", sym, sym_index_dist):
         app = create_app(_settings(candidate))
         with TestClient(app, raise_server_exceptions=False) as client:
             assert client.get("/").status_code == 404
             assert client.get("/api/v1/health/live").status_code == 200
+
+
+def test_spa_end_to_end_setup_csrf_login_projects_and_logout(make_app: Callable[..., FastAPI], tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><html><body>OpenTrace SPA</body></html>", encoding="utf-8")
+    (dist / "assets" / "app-test.js").write_text("console.log('spa');", encoding="utf-8")
+
+    app = make_app(OPENTRACE_BOOTSTRAP_TOKEN="boot-secret", OPENTRACE_WEB_DIST=str(dist))
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert "OpenTrace SPA" in client.get("/").text
+        assert client.get("/api/v1/setup/status").json() == {"setup_required": True, "setup_enabled": True}
+
+        setup = client.post(
+            "/api/v1/setup",
+            json={
+                "bootstrap_token": "boot-secret",
+                "email": "owner@example.com",
+                "password": "correct horse battery",
+                "workspace_name": "Default workspace",
+            },
+        )
+        assert setup.status_code == 201
+        csrf = client.cookies["ot_csrf"]
+
+        # Unsafe API mutations require matching X-CSRF-Token cookie+header; SPA routes serve HTML.
+        no_csrf = client.post("/api/v1/projects", json={"name": "Blocked"})
+        assert no_csrf.status_code == 403
+
+        created = client.post(
+            "/api/v1/projects",
+            json={"name": "Single Origin Eval", "content_capture_violation": "drop"},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert created.status_code == 201
+        assert client.get("/api/v1/projects").json()["items"][0]["name"] == "Single Origin Eval"
+        assert "OpenTrace SPA" in client.get("/projects").text
+
+        assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": csrf}).status_code == 204
+        assert client.get("/api/v1/auth/me").status_code == 401
+
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "owner@example.com", "password": "correct horse battery"},
+        )
+        assert login.status_code == 200
+        assert client.get("/api/v1/auth/me").status_code == 200

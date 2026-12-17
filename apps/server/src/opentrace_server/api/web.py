@@ -24,13 +24,13 @@ _SECURITY_HEADERS = {
 }
 
 
-def _safe_candidate(raw_root: Path, resolved_root: Path, rel_path: str) -> Path | None:
+def _safe_candidate(raw_root: Path, resolved_root: Path, decoded_path: str) -> Path | None:
     if raw_root.is_symlink() or resolved_root.is_symlink():
         return None
-    decoded = unquote(rel_path).lstrip("/")
-    if not decoded or "\\" in decoded or "\x00" in decoded:
+    rel = decoded_path.lstrip("/")
+    if not rel or "\\" in rel or "\x00" in rel:
         return None
-    parts = decoded.split("/")
+    parts = rel.split("/")
     if any(p in ("", ".", "..") for p in parts):
         return None
     cur = resolved_root
@@ -68,7 +68,7 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         if response.status_code != 404 or request.method not in {"GET", "HEAD"}:
             return response
-        path = request.url.path
+        path = "/" + unquote(request.url.path).lstrip("/")
         if path == "/api" or path.startswith("/api/"):
             return response
         if self._raw_root.is_symlink():
@@ -91,7 +91,7 @@ def install(app: FastAPI, web_dist: Path | None) -> None:
     if web_dist is None:
         return
     index = web_dist / "index.html"
-    if web_dist.is_symlink() or not index.is_file():
+    if web_dist.is_symlink() or index.is_symlink() or not index.is_file():
         log.warning("OPENTRACE_WEB_DIST is not a directory containing index.html")
         return
     app.add_middleware(SpaFallbackMiddleware, web_dist=web_dist)

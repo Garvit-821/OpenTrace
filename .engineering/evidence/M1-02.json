@@ -1,15 +1,15 @@
 {
   "task": "M1-02",
   "result": "pass",
-  "fingerprint": "sha256:0a402cec3f1ddb3448ea151ab43a86005356795d42663ff3a5796e94971e1608",
-  "verified_at": "2026-12-28T23:11:13Z",
+  "fingerprint": "sha256:62302dd48a562a42682f7703f4c3aa4a77f0cf10fa7c42b708e38ee581aba527",
+  "verified_at": "2026-12-28T23:43:21Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.9.6"
   },
   "checks": [
     {
-      "command": "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py apps/server/tests/test_logging_privacy.py apps/server/tests/test_settings.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py apps/server/tests/test_logging_privacy.py apps/server/tests/test_settings.py -q",
       "exit_code": 0,
       "summary": "32 passed in 0.46s",
       "seconds": 1.3
@@ -20,7 +20,7 @@
     "reviewer": "self-review (after independent review)",
     "must_fix_open": 0,
     "findings": [
-      "Re-verified after wiring storage/artifacts into app.py and updating OpenAPI 3.1 schema"
+      "Re-verified after installing SpaFallbackMiddleware in app.py for M1-09"
     ]
   },
   "unverified": [],

@@ -1799,8 +1799,8 @@
         "corepack pnpm -C apps/web check"
       ],
       "evidence": ".engineering/evidence/M0-04.json",
-      "fingerprint": "sha256:4a53af238aac137eb202b736ba1771d18f7f58d528ed2d042066aa342f2bf032",
-      "tested_revision": "b524e12",
+      "fingerprint": "sha256:7de00a47ecd0035bdb6e04bd46a22b346a11bce17212e4ddd7de3cb3ce0b0401",
+      "tested_revision": "5e67fb8",
       "review": {
         "status": "none",
         "findings": []
@@ -2101,8 +2101,8 @@
         "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q"
       ],
       "evidence": ".engineering/evidence/M1-02.json",
-      "fingerprint": "sha256:0a402cec3f1ddb3448ea151ab43a86005356795d42663ff3a5796e94971e1608",
-      "tested_revision": "78fe59b",
+      "fingerprint": "sha256:62302dd48a562a42682f7703f4c3aa4a77f0cf10fa7c42b708e38ee581aba527",
+      "tested_revision": "5e67fb8",
       "review": {
         "status": "none",
         "findings": []
@@ -2406,20 +2406,21 @@
         "All UI strings come from en.json",
         "API serves the built dashboard with SPA fallback"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "apps/web/src/",
         "apps/web/package.json",
-        "apps/server/src/opentrace_server/api/web.py"
+        "apps/server/src/opentrace_server/api/web.py",
+        "apps/server/tests/test_web_static.py"
       ],
       "verification": [
         "corepack pnpm -C apps/web check",
         "uv run pytest apps/server/tests/test_web_static.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M1-09.json",
+      "fingerprint": "sha256:e721afe90b65b11388e1e974e26bde8203ae2b9c2f04b3387a63d7f672af54ad",
+      "tested_revision": "5e67fb8",
       "review": {
         "status": "none",
         "findings": []
