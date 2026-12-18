@@ -1,0 +1,50 @@
+{
+  "task": "M1-10",
+  "result": "pass",
+  "fingerprint": "sha256:9ce194c854928fa0c3e7bcf052a1d41600167e44516b928772eb78aa346e0b99",
+  "verified_at": "2026-12-28T23:54:42Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest tests/engineering/test_deploy.py -q",
+      "exit_code": 0,
+      "summary": "4 passed in 0.13s",
+      "seconds": 0.4
+    },
+    {
+      "command": "uv run ruff check tests/engineering/test_deploy.py",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run ruff format --check tests/engineering/test_deploy.py",
+      "exit_code": 0,
+      "summary": "1 file already formatted",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 53 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "",
+  "review": {
+    "reviewer": "independent agent (0f1fb909-1d85-4691-87f5-7e9334a31f3a)",
+    "must_fix_open": 0,
+    "findings": [
+      "Fixed OPENTRACE_COOKIE_SECURE empty-string ValidationError in x-app-env, updated Dockerfile to uv:0.13 and COREPACK_ENABLE_DOWNLOAD_PROMPT=0, hardened redis/postgres/tmpfs, documented M1 startup scope and secret generation, and verified Settings loading against interpolated init env; re-review reported must_fix_open == 0"
+    ]
+  },
+  "unverified": [
+    "docker compose -f deploy/docker-compose.yml config, image build, and live docker compose up not executed because Docker is not installed on this host"
+  ],
+  "limits": [
+    "opentrace-server worker and scheduler CLI subcommands land in M2-08; docs/self-hosting.md scopes M1 startup to postgres, redis, and api"
+  ]
+}

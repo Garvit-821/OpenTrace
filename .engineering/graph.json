@@ -2450,19 +2450,21 @@
         "Secrets come from the generated .env; no default passwords in compose",
         "If Docker is available: `docker compose up` reaches ready; otherwise recorded as unverified"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "deploy/",
-        "docs/self-hosting.md"
+        "docs/self-hosting.md",
+        "tests/engineering/test_deploy.py"
       ],
       "verification": [
+        "uv run pytest tests/engineering/test_deploy.py -q",
         "docker compose -f deploy/docker-compose.yml config (if Docker)",
         "unverified without Docker"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M1-10.json",
+      "fingerprint": "sha256:9ce194c854928fa0c3e7bcf052a1d41600167e44516b928772eb78aa346e0b99",
+      "tested_revision": "a53d49d",
       "review": {
         "status": "none",
         "findings": []

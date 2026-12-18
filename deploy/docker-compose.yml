@@ -1,0 +1,154 @@
+name: opentrace
+
+x-app-build: &app-build
+  context: ..
+  dockerfile: deploy/containers/Dockerfile
+
+x-app-env: &app-env
+  OPENTRACE_ENV: ${OPENTRACE_ENV:-production}
+  OPENTRACE_BASE_URL: ${OPENTRACE_BASE_URL:-http://localhost:8000}
+  OPENTRACE_SECRET_KEY: ${OPENTRACE_SECRET_KEY:?Set OPENTRACE_SECRET_KEY in .env (generate with opentrace init)}
+  OPENTRACE_BOOTSTRAP_TOKEN: ${OPENTRACE_BOOTSTRAP_TOKEN:-}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-opentrace}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-opentrace}
+  REDIS_URL: redis://redis:6379/0
+  OPENTRACE_STORAGE_BACKEND: ${OPENTRACE_STORAGE_BACKEND:-local}
+  OPENTRACE_STORAGE_PATH: /var/lib/opentrace/artifacts
+  OPENTRACE_WEB_DIST: /app/web/dist
+  OPENTRACE_CONTENT_CAPTURE_DEFAULT: ${OPENTRACE_CONTENT_CAPTURE_DEFAULT:-false}
+  OPENTRACE_MAX_UPLOAD_BYTES: ${OPENTRACE_MAX_UPLOAD_BYTES:-104857600}
+  OPENTRACE_WORKER_CONCURRENCY: ${OPENTRACE_WORKER_CONCURRENCY:-1}
+  OPENTRACE_LOG_LEVEL: ${OPENTRACE_LOG_LEVEL:-INFO}
+  # Optional override (derived automatically from OPENTRACE_BASE_URL when omitted):
+  # OPENTRACE_COOKIE_SECURE: "false"
+
+x-app-security: &app-security
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  read_only: true
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-opentrace}
+      POSTGRES_DB: ${POSTGRES_DB:-opentrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - opentrace_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    user: "999:1000"
+    command: ["redis-server", "--appendonly", "yes"]
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - opentrace_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: *app-build
+    restart: unless-stopped
+    <<: *app-security
+    environment:
+      <<: *app-env
+    command:
+      - sh
+      - -c
+      - opentrace-server migrate upgrade && exec opentrace-server api --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:${OPENTRACE_PORT:-8000}:8000"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    volumes:
+      - opentrace_artifacts:/var/lib/opentrace/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    build: *app-build
+    restart: unless-stopped
+    <<: *app-security
+    environment:
+      <<: *app-env
+    # Implemented in M2-08 alongside Celery tasks and run execution; control queue split lands with comparison/gates.
+    command: ["opentrace-server", "worker", "--queue", "inference"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    volumes:
+      - opentrace_artifacts:/var/lib/opentrace/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      # M1 placeholder until M2-08 replaces it with a Celery worker inspect ping.
+      test: ["CMD", "python3", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  scheduler:
+    build: *app-build
+    restart: unless-stopped
+    <<: *app-security
+    environment:
+      <<: *app-env
+    # Implemented in M2-08 alongside outbox dispatch and retention sweeps.
+    command: ["opentrace-server", "scheduler"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      # M1 placeholder until M2-08 adds scheduler heartbeat readiness checks.
+      test: ["CMD", "python3", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  opentrace_pgdata:
+  opentrace_redisdata:
+  opentrace_artifacts:

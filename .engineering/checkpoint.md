@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-28T23:44:10Z
+- Written: 2026-12-28T23:54:42Z
 - Handoff: clean
-- Git: `main` at `5e67fb8 feat(server): serve built web dashboard with SPA fallback and security headers` with 18 uncommitted path(s)
-- Accepted tasks: 18/72
+- Git: `main` at `a53d49d feat(web): add setup, login, and projects dashboard SPA with CSRF and i18n` with 7 uncommitted path(s)
+- Accepted tasks: 19/72
 
 ## Next action
 
-M1-10 Compose deployment and containers
+M2-01 Core evaluation domain and protocols
 
 ## In progress
 
@@ -15,34 +15,22 @@ M1-10 Compose deployment and containers
 
 ## Ready
 
-- M1-10 Compose deployment and containers
 - M1-11 Browser end-to-end foundation
 - M2-01 Core evaluation domain and protocols
 
 ## Notes
 
-- Accepted M1-09 (dashboard SPA, setup/login/projects, CSRF & error details) and refreshed M0-04, M1-02.
+- Accepted M1-10 (Compose stack, multi-stage non-root Dockerfile, self-hosting docs); Docker checks recorded as unverified.
 
 ## Uncommitted
 
-- ` M .engineering/evidence/M0-04.json`
-- ` M .engineering/evidence/M1-02.json`
 - ` M .engineering/graph.json`
 - ` M .engineering/progress.md`
 - ` M .engineering/requirements.md`
-- ` M apps/server/src/opentrace_server/api/web.py`
-- ` M apps/server/tests/test_web_static.py`
-- ` M apps/web/package.json`
-- ` M apps/web/src/App.test.tsx`
-- ` M apps/web/src/App.tsx`
-- ` M apps/web/src/main.tsx`
-- ` M pnpm-lock.yaml`
-- `?? .engineering/evidence/M1-09.json`
-- `?? apps/web/src/api/`
-- `?? apps/web/src/components/`
-- `?? apps/web/src/i18n/`
-- `?? apps/web/src/pages/`
-- `?? apps/web/src/styles/`
+- `?? .engineering/evidence/M1-10.json`
+- `?? deploy/`
+- `?? docs/self-hosting.md`
+- `?? tests/engineering/test_deploy.py`
 
 ## Resume
 
