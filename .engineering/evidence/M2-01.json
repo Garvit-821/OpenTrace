@@ -1,0 +1,46 @@
+{
+  "task": "M2-01",
+  "result": "pass",
+  "fingerprint": "sha256:7618543b169979fb8116f2fc2e082c544429d521f9c22c0c1bc34c652e1d37bc",
+  "verified_at": "2026-12-29T09:54:27Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/core/tests -q",
+      "exit_code": 0,
+      "summary": "26 passed in 0.25s",
+      "seconds": 0.6
+    },
+    {
+      "command": "uv run ruff check packages/core",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.1
+    },
+    {
+      "command": "uv run ruff format --check packages/core",
+      "exit_code": 0,
+      "summary": "17 files already formatted",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy packages/core/src",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 12 source files",
+      "seconds": 0.3
+    }
+  ],
+  "workflow": "Validated pure domain package boundary (stdlib + pydantic only), canonical case schema & D-004 dataset hashing, single-pass literal prompt rendering, MetricDefinition required attributes, EvaluationResult status invariants, and credential/error redaction",
+  "review": {
+    "reviewer": "independent agent (e5bd7730-5a4f-445c-ae65-15fbed8a14f3)",
+    "must_fix_open": 0,
+    "findings": [
+      "Fixed 4 must_fix, 4 should_fix, 3 nice, and 1 follow-up nice observation (URL authority regex); re-review passed with must_fix_open == 0"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

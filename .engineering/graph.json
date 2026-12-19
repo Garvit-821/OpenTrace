@@ -2532,7 +2532,7 @@
         "Prompt rendering prepends messages, substitutes variables and raises on missing variables",
         "Metric definitions require direction, scale, aggregation and family"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/core/src/opentrace_core/domain/",
@@ -2544,9 +2544,9 @@
       "verification": [
         "uv run pytest packages/core/tests -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M2-01.json",
+      "fingerprint": "sha256:7618543b169979fb8116f2fc2e082c544429d521f9c22c0c1bc34c652e1d37bc",
+      "tested_revision": "c4c9c1c",
       "review": {
         "status": "none",
         "findings": []
