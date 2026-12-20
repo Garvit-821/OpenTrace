@@ -1,0 +1,52 @@
+{
+  "task": "M2-02",
+  "result": "pass",
+  "fingerprint": "sha256:0c1ac54fbcf7848866b5ffada0f2c2aa68bafbacb7fefca063f0600ff0eed159",
+  "verified_at": "2026-12-29T10:04:11Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/adapters/tests -q",
+      "exit_code": 0,
+      "summary": "6 passed in 0.10s",
+      "seconds": 0.4
+    },
+    {
+      "command": "UV_PROJECT_ENVIRONMENT=.venv-3.11 uv run --python 3.11 pytest packages/adapters/tests -q",
+      "exit_code": 0,
+      "summary": "6 passed in 0.14s",
+      "seconds": 0.6
+    },
+    {
+      "command": "uv run ruff check packages/adapters",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run ruff format --check packages/adapters",
+      "exit_code": 0,
+      "summary": "5 files already formatted",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy packages/adapters/src",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 4 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "Verified FakeAdapter deterministic output, entry-point registry discovery/concurrency/error handling, and reusable contract kit across Python 3.12 and Python 3.11",
+  "review": {
+    "reviewer": "independent agent (af8f1507-7cad-49bf-80bd-05cec2a217a7)",
+    "must_fix_open": 0,
+    "findings": [
+      "Fixed 2 must_fix, 6 should_fix, and 2 nice items (plus _MismatchEpReg coverage); re-review passed with must_fix_open == 0"
+    ]
+  },
+  "unverified": [],
+  "limits": []
+}

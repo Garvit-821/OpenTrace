@@ -10,6 +10,9 @@ dependencies = [
     "httpx>=0.27",
 ]
 
+[project.entry-points."opentrace.adapters"]
+fake = "opentrace_adapters.fake:FakeAdapter"
+
 [tool.uv.sources]
 opentrace-core = { workspace = true }
 

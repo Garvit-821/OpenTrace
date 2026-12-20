@@ -1,17 +1,17 @@
 {
   "task": "M0-03",
   "result": "pass",
-  "fingerprint": "sha256:327a39a311daadd6dc5db2cc68628f4659e2abc3fdbba43ef357f5891c6b5f9d",
-  "verified_at": "2026-12-28T23:24:32Z",
+  "fingerprint": "sha256:f0318bf671bf03a6e6f6bd56122b481f4d29a851b9f445e84caffc7cc501c0a4",
+  "verified_at": "2026-12-29T10:04:55Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.9.6"
   },
   "checks": [
     {
-      "command": "uv sync --all-packages --locked",
+      "command": "uv sync --all-packages --offline --locked -q",
       "exit_code": 0,
-      "summary": "Checked 71 packages in 2ms",
+      "summary": "",
       "seconds": 0.0
     },
     {
@@ -23,28 +23,28 @@
     {
       "command": "uv run mypy",
       "exit_code": 0,
-      "summary": "Success: no issues found in 52 source files",
+      "summary": "Success: no issues found in 63 source files",
       "seconds": 0.2
     },
     {
-      "command": "uv run pytest packages/core/tests packages/sdk/tests tests/engineering/test_workspace.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest packages/core/tests packages/adapters/tests packages/sdk/tests tests/engineering/test_workspace.py -q",
       "exit_code": 0,
-      "summary": "41 passed in 2.87s",
-      "seconds": 3.1
+      "summary": "56 passed in 3.33s",
+      "seconds": 3.6
     },
     {
-      "command": "UV_PROJECT_ENVIRONMENT=.venv-3.11 uv sync --all-packages --python 3.11 --locked -q && UV_PROJECT_ENVIRONMENT=.venv-3.11 uv run --python 3.11 pytest packages/core/tests packages/sdk/tests tests/engineering/test_workspace.py -q",
+      "command": "UV_PROJECT_ENVIRONMENT=.venv-3.11 OPENTRACE_REQUIRE_SERVICES=1 uv run --python 3.11 pytest packages/core/tests packages/adapters/tests packages/sdk/tests tests/engineering/test_workspace.py -q",
       "exit_code": 0,
-      "summary": "41 passed in 5.97s",
-      "seconds": 6.8
+      "summary": "56 passed in 3.73s",
+      "seconds": 4.1
     }
   ],
-  "workflow": "Ran uv sync, ruff, mypy, pytest on Python 3.12, and Python 3.11 workspace tests",
+  "workflow": "Ran uv sync, ruff, mypy, and workspace unit/live tests on Python 3.12 and Python 3.11",
   "review": {
     "reviewer": "self-review (after independent review)",
     "must_fix_open": 0,
     "findings": [
-      "Re-verified Python workspace after adding opentrace script entry point to packages/sdk/pyproject.toml"
+      "Re-verified Python workspace after adding opentrace.adapters entry point to packages/adapters/pyproject.toml"
     ]
   },
   "unverified": [],

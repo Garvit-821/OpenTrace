@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-29T09:54:28Z
+- Written: 2026-12-29T10:05:03Z
 - Handoff: clean
-- Git: `main` at `c4c9c1c feat(deploy): add multi-stage Dockerfile, hardened Compose stack, and self-hosting guide` with 9 uncommitted path(s)
-- Accepted tasks: 20/72
+- Git: `main` at `6b15d95 feat(core): add evaluation domain types, plugin protocols, and single-pass prompt renderer` with 11 uncommitted path(s)
+- Accepted tasks: 21/72
 
 ## Next action
 
-M2-02 Fake adapter, adapter registry and contract kit
+M2-03 Deterministic evaluators and evaluator registry
 
 ## In progress
 
@@ -16,26 +16,29 @@ M2-02 Fake adapter, adapter registry and contract kit
 ## Ready
 
 - M1-11 Browser end-to-end foundation
-- M2-02 Fake adapter, adapter registry and contract kit
 - M2-03 Deterministic evaluators and evaluator registry
+- M2-04 Model registry API
 - M2-05 Dataset import, versioning and export API
 - M3-03 Comparison engine
+- M5-04 Transformers adapter
 
 ## Notes
 
-- Accepted M2-01 (core domain models, adapter/evaluator protocols, single-pass literal prompt renderer).
+- Accepted M2-02 (FakeAdapter, entry-point registry, reusable adapter contract kit) and refreshed M0-03 on Python 3.12 & 3.11.
 
 ## Uncommitted
 
+- ` M .engineering/evidence/M0-03.json`
 - ` M .engineering/graph.json`
 - ` M .engineering/progress.md`
 - ` M .engineering/requirements.md`
-- `?? .engineering/evidence/M2-01.json`
-- `?? packages/core/src/opentrace_core/domain/`
-- `?? packages/core/src/opentrace_core/prompts.py`
-- `?? packages/core/src/opentrace_core/protocols.py`
-- `?? packages/core/tests/test_domain.py`
-- `?? packages/core/tests/test_prompts.py`
+- ` M packages/adapters/pyproject.toml`
+- ` M packages/adapters/src/opentrace_adapters/__init__.py`
+- `?? .engineering/evidence/M2-02.json`
+- `?? packages/adapters/src/opentrace_adapters/contract.py`
+- `?? packages/adapters/src/opentrace_adapters/fake.py`
+- `?? packages/adapters/src/opentrace_adapters/registry.py`
+- `?? packages/adapters/tests/`
 
 ## Resume
 

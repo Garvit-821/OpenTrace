@@ -1756,8 +1756,8 @@
         "uv run pytest -q"
       ],
       "evidence": ".engineering/evidence/M0-03.json",
-      "fingerprint": "sha256:327a39a311daadd6dc5db2cc68628f4659e2abc3fdbba43ef357f5891c6b5f9d",
-      "tested_revision": "31fcb60",
+      "fingerprint": "sha256:f0318bf671bf03a6e6f6bd56122b481f4d29a851b9f445e84caffc7cc501c0a4",
+      "tested_revision": "6b15d95",
       "review": {
         "status": "none",
         "findings": []
@@ -2574,7 +2574,7 @@
         "Registry lists adapters with name and version; unknown adapter is an explicit error",
         "Contract kit checks capabilities, config validation, normalized usage and error shapes"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/adapters/src/opentrace_adapters/",
@@ -2583,9 +2583,9 @@
       "verification": [
         "uv run pytest packages/adapters/tests -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M2-02.json",
+      "fingerprint": "sha256:0c1ac54fbcf7848866b5ffada0f2c2aa68bafbacb7fefca063f0600ff0eed159",
+      "tested_revision": "6b15d95",
       "review": {
         "status": "none",
         "findings": []
