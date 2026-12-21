@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-29T10:05:03Z
+- Written: 2026-12-29T10:38:47Z
 - Handoff: clean
-- Git: `main` at `6b15d95 feat(core): add evaluation domain types, plugin protocols, and single-pass prompt renderer` with 11 uncommitted path(s)
-- Accepted tasks: 21/72
+- Git: `main` at `883b96e feat(adapters): add deterministic fake adapter, entry-point registry, and contract kit` with 12 uncommitted path(s)
+- Accepted tasks: 22/72
 
 ## Next action
 
-M2-03 Deterministic evaluators and evaluator registry
+Write detailed User Guide, update README.md with verified screenshots, and close completed GitHub issues
 
 ## In progress
 
@@ -16,15 +16,11 @@ M2-03 Deterministic evaluators and evaluator registry
 ## Ready
 
 - M1-11 Browser end-to-end foundation
-- M2-03 Deterministic evaluators and evaluator registry
 - M2-04 Model registry API
 - M2-05 Dataset import, versioning and export API
+- M3-01 Refusal heuristic evaluator
 - M3-03 Comparison engine
 - M5-04 Transformers adapter
-
-## Notes
-
-- Accepted M2-02 (FakeAdapter, entry-point registry, reusable adapter contract kit) and refreshed M0-03 on Python 3.12 & 3.11.
 
 ## Uncommitted
 
@@ -32,13 +28,14 @@ M2-03 Deterministic evaluators and evaluator registry
 - ` M .engineering/graph.json`
 - ` M .engineering/progress.md`
 - ` M .engineering/requirements.md`
-- ` M packages/adapters/pyproject.toml`
-- ` M packages/adapters/src/opentrace_adapters/__init__.py`
-- `?? .engineering/evidence/M2-02.json`
-- `?? packages/adapters/src/opentrace_adapters/contract.py`
-- `?? packages/adapters/src/opentrace_adapters/fake.py`
-- `?? packages/adapters/src/opentrace_adapters/registry.py`
-- `?? packages/adapters/tests/`
+- ` M packages/evaluators/pyproject.toml`
+- ` M packages/evaluators/src/opentrace_evaluators/__init__.py`
+- `?? .engineering/evidence/M2-03.json`
+- `?? docs/evaluator-authoring.md`
+- `?? packages/evaluators/src/opentrace_evaluators/contract.py`
+- `?? packages/evaluators/src/opentrace_evaluators/deterministic.py`
+- `?? packages/evaluators/src/opentrace_evaluators/registry.py`
+- `?? packages/evaluators/tests/`
 
 ## Resume
 

@@ -1,0 +1,48 @@
+{
+  "task": "M2-03",
+  "result": "pass",
+  "fingerprint": "sha256:2f0646c9d14281d516d6adbcbee84d780c7684a92024296e96e7cbd400d58c25",
+  "verified_at": "2026-12-29T10:34:48Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/evaluators/tests -q",
+      "exit_code": 0,
+      "summary": "10 passed in 0.13s",
+      "seconds": 0.4
+    },
+    {
+      "command": ".venv-3.11/bin/pytest packages/evaluators/tests -q",
+      "exit_code": 0,
+      "summary": "10 passed in 0.15s",
+      "seconds": 0.4
+    },
+    {
+      "command": "uv run ruff check packages/evaluators docs/evaluator-authoring.md",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.1
+    },
+    {
+      "command": "uv run mypy packages/evaluators/src",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 4 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "",
+  "review": {
+    "reviewer": "independent agent (ee934c71-ec1b-4742-b702-25d0eed6c2dd)",
+    "must_fix_open": 0,
+    "findings": [
+      "Resolved 8 must_fix findings (D-011 schema/regex non-echoing, NUL/surrogate keys, recursion//depth limits, 1e500 non-finite overflow, Draft202012Validator.FORMAT_CHECKER, tightened run_evaluator_contract & registry guards, doc precedence); verified must_fix_open=0."
+    ]
+  },
+  "unverified": [
+    "LLM-judge, refusal heuristic, and server run-execution wiring land in later M2/M3 milestones."
+  ],
+  "limits": []
+}

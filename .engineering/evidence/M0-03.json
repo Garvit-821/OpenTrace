@@ -1,8 +1,8 @@
 {
   "task": "M0-03",
   "result": "pass",
-  "fingerprint": "sha256:f0318bf671bf03a6e6f6bd56122b481f4d29a851b9f445e84caffc7cc501c0a4",
-  "verified_at": "2026-12-29T10:04:55Z",
+  "fingerprint": "sha256:01f7de010964e5ad8082202b5808259197d0cd5beb61064a8e91e6be244a02c9",
+  "verified_at": "2026-12-29T10:38:35Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.9.6"
@@ -23,29 +23,27 @@
     {
       "command": "uv run mypy",
       "exit_code": 0,
-      "summary": "Success: no issues found in 63 source files",
-      "seconds": 0.2
+      "summary": "Success: no issues found in 66 source files",
+      "seconds": 0.3
     },
     {
-      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest packages/core/tests packages/adapters/tests packages/sdk/tests tests/engineering/test_workspace.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest -q",
       "exit_code": 0,
-      "summary": "56 passed in 3.33s",
-      "seconds": 3.6
+      "summary": "257 passed in 57.77s",
+      "seconds": 59.0
     },
     {
-      "command": "UV_PROJECT_ENVIRONMENT=.venv-3.11 OPENTRACE_REQUIRE_SERVICES=1 uv run --python 3.11 pytest packages/core/tests packages/adapters/tests packages/sdk/tests tests/engineering/test_workspace.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 .venv-3.11/bin/pytest -q",
       "exit_code": 0,
-      "summary": "56 passed in 3.73s",
-      "seconds": 4.1
+      "summary": "257 passed in 60.11s (0:01:00)",
+      "seconds": 61.5
     }
   ],
-  "workflow": "Ran uv sync, ruff, mypy, and workspace unit/live tests on Python 3.12 and Python 3.11",
+  "workflow": "All packages synced offline on Python 3.12 and 3.11; full test suite run against live local PostgreSQL 16 and Redis 8.",
   "review": {
-    "reviewer": "self-review (after independent review)",
+    "reviewer": "self-review (M0-03 workspace refresh after M2-03 entry-points)",
     "must_fix_open": 0,
-    "findings": [
-      "Re-verified Python workspace after adding opentrace.adapters entry point to packages/adapters/pyproject.toml"
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []

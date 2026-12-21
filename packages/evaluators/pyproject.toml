@@ -10,6 +10,14 @@ dependencies = [
     "jsonschema>=4.23",
 ]
 
+[project.entry-points."opentrace.evaluators"]
+exact = "opentrace_evaluators.deterministic:ExactMatchEvaluator"
+contains = "opentrace_evaluators.deterministic:ContainsEvaluator"
+regex = "opentrace_evaluators.deterministic:RegexEvaluator"
+json_valid = "opentrace_evaluators.deterministic:JsonValidEvaluator"
+json_schema = "opentrace_evaluators.deterministic:JsonSchemaEvaluator"
+instruction_check = "opentrace_evaluators.deterministic:InstructionCheckEvaluator"
+
 [tool.uv.sources]
 opentrace-core = { workspace = true }
 
