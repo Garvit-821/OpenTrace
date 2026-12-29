@@ -6,7 +6,7 @@
   "author": "Garvit-821",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Garvit-821/OpenTrace.git",
+    "url": "git+https://github.com/Garvit-821/OpenTrace.git",
     "directory": "packages/js"
   },
   "homepage": "https://github.com/Garvit-821/OpenTrace#readme",
@@ -30,7 +30,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "opentrace": "./dist/cli.js"
+    "opentrace": "dist/cli.js"
   },
   "exports": {
     ".": {
