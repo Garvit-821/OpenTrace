@@ -23,6 +23,18 @@ import { parseArgs } from "node:util";
 import { DEFAULT_BASE_URL, OpenTrace, validateBaseUrl } from "./client.js";
 import { OpenTraceApiError, OpenTraceConfigError, OpenTraceError } from "./errors.js";
 import { getEvaluator, listEvaluators } from "./evaluators.js";
+import { formatCliModeBanner, listOllamaModels, runOllamaEvaluation } from "./launcher/cli-mode.js";
+import {
+  DEFAULT_API_HOST,
+  DEFAULT_API_PORT,
+  DEFAULT_OLLAMA_URL,
+  getPlatformPaths,
+  readPlatformState,
+} from "./launcher/config.js";
+import { formatDoctorReport, runDoctor } from "./launcher/doctor.js";
+import { detectBundledAssets, findBundledWebDist, findBundledWheelsDir } from "./launcher/runtime.js";
+import { isPidAlive, startPlatform, stopPlatform } from "./launcher/services.js";
+import { promptWelcomeChoice } from "./launcher/tui.js";
 import type { CanonicalCase } from "./types.js";
 
 export const EXIT_ERROR = 3;
@@ -166,22 +178,33 @@ function emitError(
 
 function mainHelp(): string {
   return [
-    "Usage: opentrace [OPTIONS] <COMMAND> [ARGS]...",
+    "Usage: opentrace [OPTIONS] [COMMAND] [ARGS]...",
     "",
-    "OpenTrace CLI for self-hosted LLM evaluation and observability.",
+    "OpenTrace self-hosted LLM evaluation and observability platform launcher.",
+    "",
+    "Interactive launcher:",
+    "  opentrace              Open the interactive welcome screen (CLI or Web Dashboard).",
+    "",
+    "Platform commands:",
+    "  start                  Start local PostgreSQL, Redis, API, migrations & web dashboard.",
+    "  stop                   Stop local platform services.",
+    "  status                 Show current local platform status.",
+    "  doctor                 Check Node, Python/uv, PostgreSQL, Redis, Ollama & ports.",
+    "  cli                    Direct CLI mode guide & quick evaluation commands.",
+    "  ollama                 List local Ollama models and run evaluations (`list`, `eval`).",
+    "",
+    "Core CLI commands:",
+    "  init                   Write a local .env file with generated secrets.",
+    "  health                 Check server liveness or readiness (/api/v1/health/*).",
+    "  project                Manage OpenTrace projects (list, get, create, update).",
+    "  eval                   Run a deterministic evaluator locally without a server.",
     "",
     "Options:",
-    "  --version        Show version and exit.",
-    "  --json           Emit machine-readable JSON.",
-    "  --base-url TEXT  OpenTrace server URL (env OPENTRACE_BASE_URL).",
-    "  --api-key TEXT   OpenTrace API key (env OPENTRACE_API_KEY).",
-    "  -h, --help       Show this help and exit.",
-    "",
-    "Commands:",
-    "  init     Write a local .env file with OPENTRACE_SECRET_KEY and OPENTRACE_BOOTSTRAP_TOKEN.",
-    "  health   Check server liveness or readiness (/api/v1/health/*).",
-    "  project  Manage OpenTrace projects (list, get, create, update).",
-    "  eval     Run a deterministic evaluator locally without starting a server.",
+    "  --version              Show version and exit.",
+    "  --json                 Emit machine-readable JSON.",
+    "  --base-url TEXT        OpenTrace server URL (env OPENTRACE_BASE_URL).",
+    "  --api-key TEXT         OpenTrace API key (env OPENTRACE_API_KEY).",
+    "  -h, --help             Show this help and exit.",
   ].join("\n");
 }
 
@@ -245,10 +268,35 @@ export async function runCli(argv: readonly string[], io: CliIo = {}): Promise<n
       stdout(`opentrace ${PKG_VERSION}`);
       return 0;
     }
-    if (!firstPositional || !command || (topArgs.values.help === true && topArgs.positionals.length === 0)) {
+    if (topArgs.values.help === true && topArgs.positionals.length === 0) {
       stdout(mainHelp());
       return 0;
     }
+    if (!firstPositional || !command) {
+      const choice = await promptWelcomeChoice(PKG_VERSION);
+      if (choice === "cli") {
+        stdout(formatCliModeBanner(PKG_VERSION));
+        return 0;
+      }
+      if (choice === "dashboard") {
+        const paths = getPlatformPaths(PKG_VERSION, env);
+        const started = await startPlatform({
+          paths,
+          version: PKG_VERSION,
+          open: true,
+          log: (msg) => stdout(msg),
+        });
+        stdout(`OpenTrace dashboard ready at ${started.url}`);
+        if (started.configCreated) {
+          stdout(`First-run config created at ${started.configPath}`);
+          stdout(`One-time bootstrap token: ${started.bootstrapToken}`);
+        }
+        return 0;
+      }
+      return 0;
+    }
+
+    const platformPaths = getPlatformPaths(PKG_VERSION, env);
 
     const globalBaseUrl =
       typeof topArgs.values["base-url"] === "string" ? topArgs.values["base-url"] : env.OPENTRACE_BASE_URL;
@@ -263,6 +311,272 @@ export async function runCli(argv: readonly string[], io: CliIo = {}): Promise<n
         fetch: io.fetch,
       });
     };
+
+    if (command === "cli") {
+      const parsed = parseArgs({
+        args: rest,
+        allowPositionals: true,
+        options: {
+          help: { type: "boolean", short: "h" },
+        },
+      });
+      if (parsed.values.help || parsed.positionals.length === 0) {
+        stdout(formatCliModeBanner(PKG_VERSION));
+        return 0;
+      }
+      return runCli(parsed.positionals.concat(rest.slice(parsed.positionals.length)), io);
+    }
+
+    if (command === "doctor") {
+      const parsed = parseArgs({
+        args: rest,
+        allowPositionals: false,
+        options: {
+          help: { type: "boolean", short: "h" },
+          json: { type: "boolean" },
+          "ollama-url": { type: "string" },
+          port: { type: "string" },
+        },
+      });
+      if (parsed.values.help) {
+        stdout("Usage: opentrace doctor [--ollama-url URL] [--port PORT] [--json]");
+        return 0;
+      }
+      const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+      const detected = detectBundledAssets(platformPaths);
+      const apiPort =
+        parsed.values.port !== undefined
+          ? parseIntRange(parsed.values.port, "--port", 1, 65535)
+          : DEFAULT_API_PORT;
+      const report = await runDoctor({
+        paths: platformPaths,
+        version: PKG_VERSION,
+        fetch: io.fetch,
+        ollamaUrl: parsed.values["ollama-url"] ?? env.OLLAMA_BASE_URL ?? DEFAULT_OLLAMA_URL,
+        apiPort,
+        bundledWebReady: Boolean(detected.webDistDir ?? findBundledWebDist()),
+        bundledPythonReady: Boolean(detected.serverBin ?? findBundledWheelsDir()),
+      });
+      emit(report, formatDoctorReport(report), asJson, stdout);
+      return report.ok ? 0 : EXIT_ERROR;
+    }
+
+    if (command === "status") {
+      const parsed = parseArgs({
+        args: rest,
+        allowPositionals: false,
+        options: {
+          help: { type: "boolean", short: "h" },
+          json: { type: "boolean" },
+        },
+      });
+      if (parsed.values.help) {
+        stdout("Usage: opentrace status [--json]");
+        return 0;
+      }
+      const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+      const state = readPlatformState(platformPaths);
+      if (!state) {
+        emit({ running: false, state: null }, "OpenTrace platform is not running.", asJson, stdout);
+        return 0;
+      }
+      const alive = isPidAlive(state.apiPid);
+      let ready = false;
+      if (alive) {
+        const fetchFn = io.fetch ?? globalThis.fetch;
+        try {
+          const resp = await fetchFn(`${state.url}/api/v1/health/ready`, {
+            signal: AbortSignal.timeout(2000),
+          });
+          ready = resp.ok;
+        } catch {
+          ready = false;
+        }
+      }
+      emit(
+        { running: alive, ready, state },
+        alive
+          ? `OpenTrace is running at ${state.url} (pid ${state.apiPid}, ready=${ready}).`
+          : `Stale state found for ${state.url} (process not running).`,
+        asJson,
+        stdout,
+      );
+      return 0;
+    }
+
+    if (command === "start") {
+      const parsed = parseArgs({
+        args: rest,
+        allowPositionals: false,
+        options: {
+          help: { type: "boolean", short: "h" },
+          host: { type: "string", default: DEFAULT_API_HOST },
+          port: { type: "string", default: String(DEFAULT_API_PORT) },
+          "no-open": { type: "boolean", default: false },
+          "skip-services": { type: "boolean", default: false },
+          json: { type: "boolean" },
+        },
+      });
+      if (parsed.values.help) {
+        stdout(
+          [
+            "Usage: opentrace start [OPTIONS]",
+            "",
+            "Options:",
+            `  --host TEXT       Bind host (default: ${DEFAULT_API_HOST})`,
+            `  --port INT        Bind port (default: ${DEFAULT_API_PORT})`,
+            "  --no-open         Do not automatically open the browser",
+            "  --skip-services   Skip starting local PostgreSQL and Redis",
+            "  --json            Emit machine-readable JSON",
+          ].join("\n"),
+        );
+        return 0;
+      }
+      const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+      const port = parseIntRange(parsed.values.port ?? String(DEFAULT_API_PORT), "--port", 1, 65535);
+      const started = await startPlatform({
+        paths: platformPaths,
+        version: PKG_VERSION,
+        host: parsed.values.host ?? DEFAULT_API_HOST,
+        port,
+        open: !parsed.values["no-open"],
+        skipServices: Boolean(parsed.values["skip-services"]),
+        log: asJson ? undefined : (msg) => stdout(msg),
+      });
+      const lines = [
+        started.alreadyRunning
+          ? `OpenTrace is already running at ${started.url}`
+          : `OpenTrace dashboard ready at ${started.url}`,
+      ];
+      if (started.configCreated) {
+        lines.push(`Config created at ${started.configPath}`);
+        lines.push(`One-time bootstrap token: ${started.bootstrapToken}`);
+      }
+      emit(started, lines.join("\n"), asJson, stdout);
+      return 0;
+    }
+
+    if (command === "stop") {
+      const parsed = parseArgs({
+        args: rest,
+        allowPositionals: false,
+        options: {
+          help: { type: "boolean", short: "h" },
+          json: { type: "boolean" },
+        },
+      });
+      if (parsed.values.help) {
+        stdout("Usage: opentrace stop [--json]");
+        return 0;
+      }
+      const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+      const res = await stopPlatform({ paths: platformPaths });
+      emit(res, res.actions.join("\n"), asJson, stdout);
+      return 0;
+    }
+
+    if (command === "ollama") {
+      const sub = rest[0];
+      if (!sub || sub === "--help" || sub === "-h") {
+        stdout(
+          [
+            "Usage: opentrace ollama <SUBCOMMAND> [OPTIONS]",
+            "",
+            "Subcommands:",
+            "  list    List models installed in the local Ollama server",
+            "  eval    Evaluate a local Ollama model with a deterministic evaluator",
+          ].join("\n"),
+        );
+        return 0;
+      }
+      const subArgs = rest.slice(1);
+      if (sub === "list") {
+        const parsed = parseArgs({
+          args: subArgs,
+          allowPositionals: false,
+          options: {
+            help: { type: "boolean", short: "h" },
+            "ollama-url": { type: "string" },
+            json: { type: "boolean" },
+          },
+        });
+        if (parsed.values.help) {
+          stdout("Usage: opentrace ollama list [--ollama-url URL] [--json]");
+          return 0;
+        }
+        const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+        const models = await listOllamaModels(
+          parsed.values["ollama-url"] ?? env.OLLAMA_BASE_URL ?? DEFAULT_OLLAMA_URL,
+          io.fetch,
+        );
+        const lines = models.length
+          ? models.map((m) =>
+              `${m.name}  ${[m.parameterSize, m.quantization, m.family].filter(Boolean).join(" ")}`.trim(),
+            )
+          : ["No Ollama models found."];
+        emit({ models }, lines.join("\n"), asJson, stdout);
+        return 0;
+      }
+      if (sub === "eval") {
+        const parsed = parseArgs({
+          args: subArgs,
+          allowPositionals: false,
+          options: {
+            help: { type: "boolean", short: "h" },
+            model: { type: "string" },
+            evaluator: { type: "string", default: "json_valid" },
+            config: { type: "string", default: "{}" },
+            prompt: { type: "string" },
+            dataset: { type: "string" },
+            report: { type: "string" },
+            "ollama-url": { type: "string" },
+            json: { type: "boolean" },
+          },
+        });
+        if (parsed.values.help) {
+          stdout(
+            "Usage: opentrace ollama eval --model MODEL (--prompt TEXT | --dataset PATH) [--evaluator NAME] [--config JSON] [--report PATH] [--json]",
+          );
+          return 0;
+        }
+        const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+        const model = requireNonBlank(parsed.values.model, "--model");
+        const evName = requireNonBlank(parsed.values.evaluator, "--evaluator");
+        let cfgObj: Record<string, unknown> = {};
+        try {
+          const parsedCfg: unknown = JSON.parse(parsed.values.config ?? "{}");
+          if (!parsedCfg || typeof parsedCfg !== "object" || Array.isArray(parsedCfg)) {
+            throw new CliOperationalError("--config must be a JSON object.", "usage_error");
+          }
+          cfgObj = parsedCfg as Record<string, unknown>;
+        } catch (err) {
+          if (err instanceof CliOperationalError) throw err;
+          throw new CliOperationalError("Invalid JSON passed to --config.", "usage_error");
+        }
+        const outcome = await runOllamaEvaluation({
+          model,
+          evaluatorName: evName,
+          evaluatorConfig: cfgObj,
+          endpointUrl: parsed.values["ollama-url"] ?? env.OLLAMA_BASE_URL ?? DEFAULT_OLLAMA_URL,
+          prompt: parsed.values.prompt,
+          datasetPath: parsed.values.dataset,
+          reportPath: parsed.values.report,
+          cwd,
+          paths: platformPaths,
+          fetch: io.fetch,
+        });
+        const pct = Math.round(outcome.report.pass_rate * 100);
+        const lines = [
+          `Model: ${outcome.report.model}  Evaluator: ${outcome.report.evaluator}  Pass: ${outcome.report.passed_cases}/${outcome.report.total_cases} (${pct}%)`,
+        ];
+        if (outcome.savedTo) {
+          lines.push(`Report saved to ${outcome.savedTo}`);
+        }
+        emit(outcome, lines.join("\n"), asJson, stdout);
+        return 0;
+      }
+      throw new CliOperationalError(`Unknown ollama subcommand '${sub}'.`, "usage_error");
+    }
 
     if (command === "init") {
       const parsed = parseArgs({
