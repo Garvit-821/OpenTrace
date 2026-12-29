@@ -116,6 +116,28 @@ npx @garvit-821/opentrace project list --json
 npx @garvit-821/opentrace project create --name "Safety Bench" --slug safety-bench
 ```
 
+## Releasing Updates to npmjs.org & GitHub Packages
+
+Repository workflow [`.github/workflows/publish-npm.yml`](../../.github/workflows/publish-npm.yml) publishes `@garvit-821/opentrace` automatically to **both** `registry.npmjs.org` and GitHub Packages (`npm.pkg.github.com`) whenever a release tag (`v*` or `npm-v*`) is pushed or the workflow is dispatched manually:
+
+1. Add repository secret **`NPM_TOKEN`** in GitHub (**Settings → Secrets and variables → Actions**) using an npm Granular Access Token with **Bypass 2FA** + **Read and write** scoped to `@garvit-821/opentrace`. (`GITHUB_TOKEN` with `packages: write` is handled automatically by GitHub Actions.)
+2. Bump the version, commit, tag, and push:
+
+```bash
+npm --prefix packages/js version patch
+git add packages/js/package.json
+git commit -m "chore(js): release @garvit-821/opentrace v$(node -p "require('./packages/js/package.json').version")"
+git tag "npm-v$(node -p "require('./packages/js/package.json').version")"
+git push origin main --follow-tags
+```
+
+To install from GitHub Packages instead of npmjs.org:
+
+```bash
+echo "@garvit-821:registry=https://npm.pkg.github.com" >> .npmrc
+npm install @garvit-821/opentrace
+```
+
 ## License
 
 Apache License 2.0 ([`LICENSE`](LICENSE)).

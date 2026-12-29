@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-29T18:16:58Z
+- Written: 2026-12-29T18:27:35Z
 - Handoff: clean
-- Git: `main` at `0e83d3f chore(js): rename npm package to @garvit-821/opentrace with public access` with 4 uncommitted path(s)
+- Git: `main` at `ece721c docs: expand README and user guide with @garvit-821/opentrace npm usage` with 5 uncommitted path(s)
 - Accepted tasks: 22/72
 
 ## Next action
 
-Push documentation commit to GitHub and continue M2-04 Model registry API
+Push commit to GitHub, set NPM_TOKEN secret, and run tag or workflow_dispatch to sync GitHub Packages
 
 ## In progress
 
@@ -24,10 +24,11 @@ Push documentation commit to GitHub and continue M2-04 Model registry API
 
 ## Uncommitted
 
-- ` M .engineering/evidence/M0-09.json`
+- ` M .engineering/evidence/M0-05.json`
 - ` M .engineering/graph.json`
-- ` M README.md`
 - ` M docs/user-guide.md`
+- ` M packages/js/README.md`
+- `?? .github/workflows/publish-npm.yml`
 
 ## Resume
 

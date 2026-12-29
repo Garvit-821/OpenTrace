@@ -428,6 +428,10 @@ console.log("exact:", getEvaluator("exact").evaluate(testCase, response, {}));
 console.log("instruction_check:", getEvaluator("instruction_check").evaluate(testCase, response, { min_words: 1, must_be_json: true }));
 ```
 
+#### Automated Release Sync (npmjs.org + GitHub Packages)
+
+Pushing a version tag (`v*` or `npm-v*` matching `packages/js/package.json`'s `version`) triggers [`.github/workflows/publish-npm.yml`](../.github/workflows/publish-npm.yml) after every CI gate passes, publishing the identical tarball to both **`registry.npmjs.org`** (using repository secret `NPM_TOKEN`) and **GitHub Packages** (`npm.pkg.github.com` using `${{ secrets.GITHUB_TOKEN }}`). See [`packages/js/README.md`](../packages/js/README.md) for setup instructions.
+
 ### Python SDK (`opentrace_llm`) Usage & Functions
 
 Import the synchronous HTTP client from `opentrace_llm`. It includes explicit timeouts, jittered exponential backoff retries for idempotent methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`, and `POST` with an `Idempotency-Key` header) on `429`/`502`/`503`/`504` responses, and structured error handling that never leaks API keys into tracebacks.

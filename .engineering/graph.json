@@ -1846,8 +1846,8 @@
         "python3 -c 'import yaml' (or actionlint if present)"
       ],
       "evidence": ".engineering/evidence/M0-05.json",
-      "fingerprint": "sha256:b8c12961ef93406a5b65ff0714769ade601cc671a1ced25ecd395b62878ff6fe",
-      "tested_revision": "2d4200b",
+      "fingerprint": "sha256:579c2d782c1edf986d81db4a6a5908ed5034569cfb074e74787f89c21b860d0b",
+      "tested_revision": "ece721c",
       "review": {
         "status": "none",
         "findings": []
