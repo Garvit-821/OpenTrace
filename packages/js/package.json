@@ -1,6 +1,6 @@
 {
   "name": "@garvit-821/opentrace",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Self-hosted OpenTrace platform launcher, TypeScript SDK, CLI, and deterministic evaluators for LLM evaluation and observability.",
   "license": "Apache-2.0",
   "publishConfig": {
