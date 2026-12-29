@@ -5,7 +5,18 @@ import { ApiClientError, logoutUser, type SessionOut } from "../api/client";
 import { t } from "../i18n";
 import { ErrorBanner } from "./ErrorBanner";
 import { GitHubStarLink } from "./GitHubStarLink";
-import { CloseIcon, MenuIcon, OpenTraceMark, ProjectsIcon, SettingsIcon, WorkspaceIcon } from "./Icons";
+import {
+  CloseIcon,
+  CompareIcon,
+  CpuIcon,
+  DatasetIcon,
+  MenuIcon,
+  OpenTraceMark,
+  PlayIcon,
+  ProjectsIcon,
+  SettingsIcon,
+  WorkspaceIcon,
+} from "./Icons";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface LayoutProps {
@@ -107,6 +118,38 @@ export function Layout({ session, children }: LayoutProps) {
           >
             <ProjectsIcon size={17} />
             <span>{t("nav.projects")}</span>
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `sidebar-link ${isActive ? "is-active" : ""}`}
+            to="/models"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <CpuIcon size={17} />
+            <span>{t("nav.models")}</span>
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `sidebar-link ${isActive ? "is-active" : ""}`}
+            to="/datasets"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <DatasetIcon size={17} />
+            <span>{t("nav.datasets")}</span>
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `sidebar-link ${isActive ? "is-active" : ""}`}
+            to="/runs"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <PlayIcon size={17} />
+            <span>{t("nav.runs")}</span>
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `sidebar-link ${isActive ? "is-active" : ""}`}
+            to="/compare"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <CompareIcon size={17} />
+            <span>{t("nav.compare")}</span>
           </NavLink>
           <NavLink
             className={({ isActive }) => `sidebar-link ${isActive ? "is-active" : ""}`}

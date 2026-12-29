@@ -6,8 +6,12 @@ import { ErrorBanner } from "./components/ErrorBanner";
 import { OpenTraceMark } from "./components/Icons";
 import { Layout } from "./components/Layout";
 import { t } from "./i18n";
+import { ComparePage } from "./pages/ComparePage";
+import { DatasetsPage } from "./pages/DatasetsPage";
 import { LoginPage } from "./pages/LoginPage";
+import { ModelsPage } from "./pages/ModelsPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
+import { RunsPage } from "./pages/RunsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SetupPage } from "./pages/SetupPage";
 import { WorkspacePage } from "./pages/WorkspacePage";
@@ -121,6 +125,10 @@ export function AppRoutes() {
     <Layout session={session}>
       <Routes>
         <Route path="/projects" element={<ProjectsPage session={session} />} />
+        <Route path="/models" element={<ModelsPage />} />
+        <Route path="/datasets" element={<DatasetsPage />} />
+        <Route path="/runs" element={<RunsPage />} />
+        <Route path="/compare" element={<ComparePage />} />
         <Route path="/workspace" element={<WorkspacePage session={session} />} />
         <Route path="/settings" element={<SettingsPage session={session} />} />
         <Route path="*" element={<Navigate to="/projects" replace />} />

@@ -229,3 +229,120 @@ export async function getHealthReady(): Promise<HealthReady> {
   if (error || !data) throw toApiError(response.status, error);
   return data as HealthReady;
 }
+
+export type EvaluatorOut = components["schemas"]["EvaluatorOut"];
+export type OllamaDiscoveryOut = components["schemas"]["OllamaDiscoveryOut"];
+export type EvalModelOut = components["schemas"]["EvalModelOut"];
+export type EvalModelCreate = components["schemas"]["EvalModelCreate"];
+export type EvalDatasetOut = components["schemas"]["EvalDatasetOut"];
+export type EvalDatasetDetailOut = components["schemas"]["EvalDatasetDetailOut"];
+export type EvalDatasetCreate = components["schemas"]["EvalDatasetCreate"];
+export type EvalRunSummaryOut = components["schemas"]["EvalRunSummaryOut"];
+export type EvalRunDetailOut = components["schemas"]["EvalRunDetailOut"];
+export type EvalRunCreate = components["schemas"]["EvalRunCreate"];
+export type ComparisonOut = components["schemas"]["ComparisonOut"];
+
+export async function listEvaluators(): Promise<EvaluatorOut[]> {
+  const { data, error, response } = await api.GET("/api/v1/evaluators");
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function discoverOllamaModels(endpointUrl?: string): Promise<OllamaDiscoveryOut> {
+  const { data, error, response } = await api.GET("/api/v1/ollama/models", {
+    params: { query: endpointUrl ? { endpoint_url: endpointUrl } : {} },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function listEvalModels(projectId: string): Promise<EvalModelOut[]> {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/models", {
+    params: { path: { project_id: projectId } },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function createEvalModel(projectId: string, body: EvalModelCreate): Promise<EvalModelOut> {
+  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/models", {
+    params: { path: { project_id: projectId } },
+    body,
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function deleteEvalModel(projectId: string, modelId: string): Promise<void> {
+  const { error, response } = await api.DELETE("/api/v1/projects/{project_id}/models/{model_id}", {
+    params: { path: { project_id: projectId, model_id: modelId } },
+  });
+  if (!response.ok || error) throw toApiError(response.status, error);
+}
+
+export async function listDatasets(projectId: string): Promise<EvalDatasetOut[]> {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/datasets", {
+    params: { path: { project_id: projectId } },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function createDataset(
+  projectId: string,
+  body: EvalDatasetCreate,
+): Promise<EvalDatasetDetailOut> {
+  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/datasets", {
+    params: { path: { project_id: projectId } },
+    body,
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function deleteDataset(projectId: string, datasetId: string): Promise<void> {
+  const { error, response } = await api.DELETE("/api/v1/projects/{project_id}/datasets/{dataset_id}", {
+    params: { path: { project_id: projectId, dataset_id: datasetId } },
+  });
+  if (!response.ok || error) throw toApiError(response.status, error);
+}
+
+export async function listRuns(projectId: string): Promise<EvalRunSummaryOut[]> {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/runs", {
+    params: { path: { project_id: projectId } },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function getRun(projectId: string, runId: string): Promise<EvalRunDetailOut> {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/runs/{run_id}", {
+    params: { path: { project_id: projectId, run_id: runId } },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function createRun(projectId: string, body: EvalRunCreate): Promise<EvalRunDetailOut> {
+  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/runs", {
+    params: { path: { project_id: projectId } },
+    body,
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function compareRuns(
+  projectId: string,
+  baselineRunId: string,
+  candidateRunId: string,
+): Promise<ComparisonOut> {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/comparisons", {
+    params: {
+      path: { project_id: projectId },
+      query: { baseline_run_id: baselineRunId, candidate_run_id: candidateRunId },
+    },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
