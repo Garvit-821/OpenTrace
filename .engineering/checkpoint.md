@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-29T10:38:47Z
+- Written: 2026-12-29T10:42:45Z
 - Handoff: clean
-- Git: `main` at `883b96e feat(adapters): add deterministic fake adapter, entry-point registry, and contract kit` with 12 uncommitted path(s)
+- Git: `main` at `9012aa6 feat(evaluators): add deterministic evaluators, entry-point registry, and contract suite` with 5 uncommitted path(s)
 - Accepted tasks: 22/72
 
 ## Next action
 
-Write detailed User Guide, update README.md with verified screenshots, and close completed GitHub issues
+Continue with M2-04 Model registry API
 
 ## In progress
 
@@ -24,18 +24,11 @@ Write detailed User Guide, update README.md with verified screenshots, and close
 
 ## Uncommitted
 
-- ` M .engineering/evidence/M0-03.json`
+- ` M .engineering/evidence/M0-09.json`
 - ` M .engineering/graph.json`
-- ` M .engineering/progress.md`
-- ` M .engineering/requirements.md`
-- ` M packages/evaluators/pyproject.toml`
-- ` M packages/evaluators/src/opentrace_evaluators/__init__.py`
-- `?? .engineering/evidence/M2-03.json`
-- `?? docs/evaluator-authoring.md`
-- `?? packages/evaluators/src/opentrace_evaluators/contract.py`
-- `?? packages/evaluators/src/opentrace_evaluators/deterministic.py`
-- `?? packages/evaluators/src/opentrace_evaluators/registry.py`
-- `?? packages/evaluators/tests/`
+- ` M README.md`
+- `?? docs/assets/`
+- `?? docs/user-guide.md`
 
 ## Resume
 

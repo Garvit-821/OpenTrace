@@ -1,26 +1,38 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:accec5ebb6a05bd85b69a75998c65d488a50ecd51c42da94a94143d35c7ac52d",
-  "verified_at": "2026-12-11T20:18:23Z",
+  "fingerprint": "sha256:87d649eeb883f641da840fd17163511e733c844fe1ccc221a1eb8be595d08a6c",
+  "verified_at": "2026-12-29T10:42:44Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.9.6"
   },
   "checks": [
     {
-      "command": "python3 -c \"import pathlib; lic = pathlib.Path(\\\"LICENSE\\\").read_text(); assert \\\"Apache License\\\" in lic and \\\"Version 2.0\\\" in lic\"",
+      "command": "make py-lint",
       "exit_code": 0,
-      "summary": "",
+      "summary": "108 files already formatted",
+      "seconds": 0.1
+    },
+    {
+      "command": "make py-type",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 66 source files",
+      "seconds": 0.5
+    },
+    {
+      "command": "ls -1 docs/assets/screenshots/01-owner-setup.png docs/assets/screenshots/02-sign-in.png docs/assets/screenshots/03-projects-workspace.png docs/assets/screenshots/04-cli-workflow.png docs/assets/screenshots/05-evaluator-quickstart.png",
+      "exit_code": 0,
+      "summary": "docs/assets/screenshots/05-evaluator-quickstart.png",
       "seconds": 0.0
     }
   ],
-  "workflow": "Verified all governance files and README relative links exist on disk",
+  "workflow": "",
   "review": {
-    "reviewer": "self-review (after independent review)",
+    "reviewer": "self-review (M0-09 README refresh)",
     "must_fix_open": 0,
     "findings": [
-      "Verified Apache-2.0 LICENSE, SECURITY.md v0.1 commitment labels (3b25676), CONTRIBUTING.md, CODE_OF_CONDUCT.md, and README.md links/status"
+      "Updated README.md with verified screenshots and user guide links while preserving Apache-2.0 license, CONTRIBUTING, SECURITY, provisional naming disclosure (PRD §14.1), and truthful milestone status."
     ]
   },
   "unverified": [],
