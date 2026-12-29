@@ -1,8 +1,8 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:aa8b82025fd75557ad5c58fc92da6eaece9e45f554cfaa9b7afdc2705af81342",
-  "verified_at": "2026-12-29T18:16:58Z",
+  "fingerprint": "sha256:276cccfdeec78164ea31d8c03500bff709ae4af1b7ff6941ce4e3bcf37b2e398",
+  "verified_at": "2026-12-29T19:01:25Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -12,21 +12,21 @@
       "command": "make py-lint",
       "exit_code": 0,
       "summary": "108 files already formatted",
-      "seconds": 0.1
+      "seconds": 0.2
     },
     {
       "command": "make js-check",
       "exit_code": 0,
       "summary": "npm notice",
-      "seconds": 2.3
+      "seconds": 2.2
     }
   ],
   "workflow": "",
   "review": {
-    "reviewer": "self-review (M0-09 README refresh for npm usage guide)",
+    "reviewer": "self-review (M0-09 README refresh with publishing guide link)",
     "must_fix_open": 0,
     "findings": [
-      "Updated README.md and docs/user-guide.md with complete @garvit-821/opentrace npm SDK, CLI, and evaluator guides while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
+      "Added docs/publishing-npm.md link to README.md Documentation Index while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
     ]
   },
   "unverified": [],

@@ -430,7 +430,7 @@ console.log("instruction_check:", getEvaluator("instruction_check").evaluate(tes
 
 #### Automated Release Sync (npmjs.org + GitHub Packages)
 
-Pushing a version tag (`v*` or `npm-v*` matching `packages/js/package.json`'s `version`) triggers [`.github/workflows/publish-npm.yml`](../.github/workflows/publish-npm.yml) after every CI gate passes, publishing the identical tarball to both **`registry.npmjs.org`** (using repository secret `NPM_TOKEN`) and **GitHub Packages** (`npm.pkg.github.com` using `${{ secrets.GITHUB_TOKEN }}`). See [`packages/js/README.md`](../packages/js/README.md) for setup instructions.
+Pushing a version tag (`v*` or `npm-v*` matching `packages/js/package.json`'s `version`) triggers [`.github/workflows/publish-npm.yml`](../.github/workflows/publish-npm.yml) after every CI gate passes, publishing the identical tarball to both **`registry.npmjs.org`** (using repository secret `NPM_TOKEN`) and **GitHub Packages** (`npm.pkg.github.com` using `${{ secrets.GITHUB_TOKEN }}`). Follow [`docs/publishing-npm.md`](publishing-npm.md) for the complete pre-release, tagging, verification, and rollback guide (and [`packages/js/README.md`](../packages/js/README.md) for quick reference).
 
 ### Python SDK (`opentrace_llm`) Usage & Functions
 

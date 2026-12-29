@@ -118,18 +118,21 @@ npx @garvit-821/opentrace project create --name "Safety Bench" --slug safety-ben
 
 ## Releasing Updates to npmjs.org & GitHub Packages
 
-Repository workflow [`.github/workflows/publish-npm.yml`](../../.github/workflows/publish-npm.yml) publishes `@garvit-821/opentrace` automatically to **both** `registry.npmjs.org` and GitHub Packages (`npm.pkg.github.com`) whenever a release tag (`v*` or `npm-v*`) is pushed or the workflow is dispatched manually:
+Repository workflow [`.github/workflows/publish-npm.yml`](https://github.com/Garvit-821/OpenTrace/blob/main/.github/workflows/publish-npm.yml) publishes `@garvit-821/opentrace` automatically to **both** `registry.npmjs.org` and GitHub Packages (`npm.pkg.github.com`) whenever a release tag (`v*` or `npm-v*`) is pushed or the workflow is dispatched manually:
 
-1. Add repository secret **`NPM_TOKEN`** in GitHub (**Settings → Secrets and variables → Actions**) using an npm Granular Access Token with **Bypass 2FA** + **Read and write** scoped to `@garvit-821/opentrace`. (`GITHUB_TOKEN` with `packages: write` is handled automatically by GitHub Actions.)
-2. Bump the version, commit, tag, and push:
+1. Ensure repository secret **`NPM_TOKEN`** is set in GitHub (**Settings → Secrets and variables → Actions**) using an npm Granular Access Token with **Bypass 2FA** + **Read and write** scoped to `@garvit-821/opentrace`. (`GITHUB_TOKEN` with `packages: write` is handled automatically by GitHub Actions.)
+2. Run local gates (`make check`), then bump, commit, create an **annotated** `npm-v...` tag, and push from the repository root:
 
 ```bash
-npm --prefix packages/js version patch
+npm --prefix packages/js version patch --no-git-tag-version
+VER="$(node -p "require('./packages/js/package.json').version")"
 git add packages/js/package.json
-git commit -m "chore(js): release @garvit-821/opentrace v$(node -p "require('./packages/js/package.json').version")"
-git tag "npm-v$(node -p "require('./packages/js/package.json').version")"
+git commit -m "chore(js): release @garvit-821/opentrace v${VER}"
+git tag -a "npm-v${VER}" -m "Release @garvit-821/opentrace v${VER}"
 git push origin main --follow-tags
 ```
+
+Read the complete pre-release checklist, verification steps, and recovery instructions in [`docs/publishing-npm.md`](https://github.com/Garvit-821/OpenTrace/blob/main/docs/publishing-npm.md) before cutting a release.
 
 To install from GitHub Packages instead of npmjs.org:
 

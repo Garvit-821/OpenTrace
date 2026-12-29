@@ -231,6 +231,7 @@ See [`packages/js/README.md`](packages/js/README.md) and [`docs/user-guide.md`](
 | **[`docs/user-guide.md`](docs/user-guide.md)** | Complete user guide: setup, screenshots, CLI, Python SDK, core evaluation libraries, HTTP API routes, env vars, troubleshooting |
 | [`docs/development.md`](docs/development.md) | Contributor workstation setup without Docker (`tools/envcheck.py`, `tools/devservices.py`, hooks, supervisor) |
 | [`docs/self-hosting.md`](docs/self-hosting.md) | Docker Compose deployment, security hardening, TLS reverse proxy, and backups |
+| [`docs/publishing-npm.md`](docs/publishing-npm.md) | Step-by-step release checklist, dual-registry publishing (`npmjs.org` + GitHub Packages), verification, and recovery |
 | [`docs/evaluator-authoring.md`](docs/evaluator-authoring.md) | Building & registering custom `Evaluator` plugins (`opentrace.evaluators`) |
 | [`docs/architecture.md`](docs/architecture.md) | Processes, PostgreSQL schema, state machines, and API architecture |
 | [`docs/decisions.md`](docs/decisions.md) | Dated architecture & privacy decisions (`D-001`–`D-022`) |
