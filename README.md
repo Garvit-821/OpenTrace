@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.jpg" alt="OpenTrace — LLM Evaluation & Observability" width="560" />
+</p>
+
 # OpenTrace
 
 Self-hosted evaluation and observability for LLM behaviour. Run deterministic and structured checks against repeatable test suites, manage multi-project privacy policies, compare model versions transparently, and enforce release gates in CI — all on infrastructure you control.

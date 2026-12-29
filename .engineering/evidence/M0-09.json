@@ -1,8 +1,8 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:276cccfdeec78164ea31d8c03500bff709ae4af1b7ff6941ce4e3bcf37b2e398",
-  "verified_at": "2026-12-29T19:01:25Z",
+  "fingerprint": "sha256:2821764ba40073e996404f4a6f84e459daf77e9dd06258e6205fe363220cc5e2",
+  "verified_at": "2026-12-29T19:44:04Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -18,15 +18,15 @@
       "command": "make js-check",
       "exit_code": 0,
       "summary": "npm notice",
-      "seconds": 2.2
+      "seconds": 1.7
     }
   ],
   "workflow": "",
   "review": {
-    "reviewer": "self-review (M0-09 README refresh with publishing guide link)",
+    "reviewer": "self-review (M0-09 README logo header)",
     "must_fix_open": 0,
     "findings": [
-      "Added docs/publishing-npm.md link to README.md Documentation Index while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
+      "Added docs/assets/logo.jpg OpenTrace brand banner at the top of README.md while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
     ]
   },
   "unverified": [],
