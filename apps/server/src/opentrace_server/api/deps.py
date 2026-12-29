@@ -61,6 +61,11 @@ def get_db(request: Request) -> Iterator[Session]:
         session.close()
 
 
+# `scope="function"` ensures yield teardown (`session.commit()`) finishes before HTTP response
+# bytes are flushed to clients, avoiding immediate post-write read races (e.g. POST /api-keys).
+Db = Annotated[Session, Depends(get_db, scope="function")]
+
+
 def client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
@@ -136,7 +141,7 @@ def api_key_principal(request: Request, db: Session) -> Principal | None:
     )
 
 
-def require_principal(request: Request, db: Annotated[Session, Depends(get_db)]) -> Principal:
+def require_principal(request: Request, db: Db) -> Principal:
     # An explicit API key wins over ambient cookies, so SDK calls never need CSRF tokens.
     principal = api_key_principal(request, db) or session_principal(request, db)
     if principal is None:

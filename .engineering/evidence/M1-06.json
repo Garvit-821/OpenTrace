@@ -1,27 +1,25 @@
 {
   "task": "M1-06",
   "result": "pass",
-  "fingerprint": "sha256:b3b22f811cf4a9e310e9f0b163de44285a445de1cfcb8bfd1b954692ad6d30a5",
-  "verified_at": "2026-12-28T23:10:26Z",
+  "fingerprint": "sha256:3d7aa8a4238502515e41890eba3c4818643a27fcebf78e4f427f9afd89c36d02",
+  "verified_at": "2026-12-29T23:19:17Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "uv run pytest apps/server/tests/test_projects.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_projects.py -q",
       "exit_code": 0,
-      "summary": "7 passed in 1.61s",
-      "seconds": 2.5
+      "summary": "7 passed in 1.12s",
+      "seconds": 1.6
     }
   ],
-  "workflow": "Ran Projects API CRUD, cursor pagination, and isolation suites against real PostgreSQL 16 and Redis",
+  "workflow": "Verified projects CRUD, slugs, isolation, and function-scoped DB commit.",
   "review": {
-    "reviewer": "independent agent (2 rounds)",
+    "reviewer": "self-review (M1-06 refresh after get_db function-scope commit)",
     "must_fix_open": 0,
-    "findings": [
-      "Re-verified after reusing shared require_active_admin_actor in services/projects.py"
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []

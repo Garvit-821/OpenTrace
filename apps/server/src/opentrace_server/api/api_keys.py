@@ -11,12 +11,11 @@ from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy.orm import Session
 
 from opentrace_server.api.auth import NO_NUL
-from opentrace_server.api.deps import Principal, client_ip, get_db, lock_active_admin, require_admin_user
+from opentrace_server.api.deps import Db, Principal, client_ip, lock_active_admin, require_admin_user
 from opentrace_server.db.models import ApiKey
 from opentrace_server.services import api_keys, audit
 
 router = APIRouter(tags=["api-keys"])
-Db = Annotated[Session, Depends(get_db)]
 Admin = Annotated[Principal, Depends(require_admin_user)]
 Scope = Literal["read", "write", "ingest", "admin"]
 

@@ -11,20 +11,18 @@ from typing import Annotated, BinaryIO, Literal, cast
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime, BaseModel, ValidationError
-from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.types import Receive, Scope, Send
 
-from opentrace_server.api.deps import Principal, client_ip, get_db, require_scope
+from opentrace_server.api.deps import Db, Principal, client_ip, require_scope
 from opentrace_server.db.models import Artifact
 from opentrace_server.errors import ApiError
 from opentrace_server.services import artifacts, audit
 from opentrace_server.storage import ArtifactStore
 
 router = APIRouter(tags=["artifacts"])
-Db = Annotated[Session, Depends(get_db)]
 Reader = Annotated[Principal, Depends(require_scope("read"))]
 Writer = Annotated[Principal, Depends(require_scope("write"))]
 

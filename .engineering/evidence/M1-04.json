@@ -1,27 +1,25 @@
 {
   "task": "M1-04",
   "result": "pass",
-  "fingerprint": "sha256:1d10adcb11fedde300c4f9d29f7c3eec275558cae26ca6c2e9945e29c5ec41a8",
-  "verified_at": "2026-12-11T20:36:50Z",
+  "fingerprint": "sha256:26a8e782540ef27968da87ef9996336601ba5b906ff2b25819b561da67a12204",
+  "verified_at": "2026-12-29T23:19:12Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py apps/server/tests/test_ratelimit.py apps/server/tests/test_security_primitives.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py -q",
       "exit_code": 0,
-      "summary": "30 passed in 4.29s",
-      "seconds": 5.1
+      "summary": "21 passed in 2.15s",
+      "seconds": 2.7
     }
   ],
-  "workflow": "Ran setup, auth, ratelimit, and security primitive suites against real PostgreSQL 16 and Redis",
+  "workflow": "Verified setup, login, logout, CSRF, and DB commit timing against PostgreSQL 16 and Redis 8.",
   "review": {
-    "reviewer": "independent agent",
+    "reviewer": "self-review (M1-04 refresh after get_db function-scope commit)",
     "must_fix_open": 0,
-    "findings": [
-      "Re-verified after slugify trailing-hyphen fix in services/auth.py"
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []

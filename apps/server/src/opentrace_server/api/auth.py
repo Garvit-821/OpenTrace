@@ -8,16 +8,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from opentrace_server.api.deps import (
     CSRF_COOKIE,
     ROLE_SCOPES,
     SESSION_ABSOLUTE,
     SESSION_COOKIE,
+    Db,
     Principal,
     client_ip,
-    get_db,
     require_principal,
     session_principal,
 )
@@ -27,7 +26,6 @@ from opentrace_server.security import passwords, tokens
 from opentrace_server.services import audit, auth
 
 router = APIRouter(tags=["auth"])
-Db = Annotated[Session, Depends(get_db)]
 
 EMAIL = Field(min_length=3, max_length=254, pattern=r"^[^\x00@\s]+@[^\x00@\s]+\.[^\x00@\s]+$")
 NO_NUL = r"^[^\x00]*$"

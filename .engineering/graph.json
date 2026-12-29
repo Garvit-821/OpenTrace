@@ -2193,8 +2193,8 @@
         "uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py -q"
       ],
       "evidence": ".engineering/evidence/M1-04.json",
-      "fingerprint": "sha256:1d10adcb11fedde300c4f9d29f7c3eec275558cae26ca6c2e9945e29c5ec41a8",
-      "tested_revision": "a16ab59",
+      "fingerprint": "sha256:26a8e782540ef27968da87ef9996336601ba5b906ff2b25819b561da67a12204",
+      "tested_revision": "77d46d1",
       "review": {
         "status": "none",
         "findings": []
@@ -2245,8 +2245,8 @@
         "uv run pytest apps/server/tests/test_api_keys.py apps/server/tests/test_authorization.py -q"
       ],
       "evidence": ".engineering/evidence/M1-05.json",
-      "fingerprint": "sha256:e56cd946c79a8ddbcbfa0ebad1c0e78c6efe84f413189fb1b7072acf8426a0c2",
-      "tested_revision": "78fe59b",
+      "fingerprint": "sha256:f434ea05c03d9fe5a065eda48520abde851f25f21f9afd7ff5e7ba4ae82b4cc1",
+      "tested_revision": "77d46d1",
       "review": {
         "status": "none",
         "findings": []
@@ -2288,8 +2288,8 @@
         "uv run pytest apps/server/tests/test_projects.py -q"
       ],
       "evidence": ".engineering/evidence/M1-06.json",
-      "fingerprint": "sha256:b3b22f811cf4a9e310e9f0b163de44285a445de1cfcb8bfd1b954692ad6d30a5",
-      "tested_revision": "78fe59b",
+      "fingerprint": "sha256:3d7aa8a4238502515e41890eba3c4818643a27fcebf78e4f427f9afd89c36d02",
+      "tested_revision": "77d46d1",
       "review": {
         "status": "none",
         "findings": []
@@ -2329,8 +2329,8 @@
         "uv run pytest apps/server/tests/test_artifacts.py -q"
       ],
       "evidence": ".engineering/evidence/M1-07.json",
-      "fingerprint": "sha256:3e9c042b9767646197524b7874b548bc20ec2361fe90d18e4016bfc7267282f5",
-      "tested_revision": "78fe59b",
+      "fingerprint": "sha256:cb4b5792613b8257e292a213e1aef66b3106fdf8fdd1e22bbe11ace7c0b75adf",
+      "tested_revision": "77d46d1",
       "review": {
         "status": "none",
         "findings": []
@@ -2419,8 +2419,8 @@
         "uv run pytest apps/server/tests/test_web_static.py -q"
       ],
       "evidence": ".engineering/evidence/M1-09.json",
-      "fingerprint": "sha256:827b3134465cf6c4459e65bec551b975949aab65cc8f521748bf0d302f13e7f1",
-      "tested_revision": "5e32bc4",
+      "fingerprint": "sha256:b4a7cb6574e2c2db7cbf025d9aff21b904f41fae1992007429411e3151da4a1e",
+      "tested_revision": "77d46d1",
       "review": {
         "status": "none",
         "findings": []

@@ -1,27 +1,25 @@
 {
   "task": "M1-05",
   "result": "pass",
-  "fingerprint": "sha256:e56cd946c79a8ddbcbfa0ebad1c0e78c6efe84f413189fb1b7072acf8426a0c2",
-  "verified_at": "2026-12-28T23:10:23Z",
+  "fingerprint": "sha256:f434ea05c03d9fe5a065eda48520abde851f25f21f9afd7ff5e7ba4ae82b4cc1",
+  "verified_at": "2026-12-29T23:19:15Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "uv run pytest apps/server/tests/test_api_keys.py apps/server/tests/test_authorization.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_api_keys.py apps/server/tests/test_authorization.py -q",
       "exit_code": 0,
-      "summary": "28 passed in 3.98s",
-      "seconds": 4.8
+      "summary": "28 passed in 2.66s",
+      "seconds": 3.1
     }
   ],
-  "workflow": "Ran API key and principal authorization suites against real PostgreSQL 16 and Redis",
+  "workflow": "Verified API key creation/revocation/rotation and RBAC with function-scoped commit before HTTP response.",
   "review": {
-    "reviewer": "independent agent (2 rounds)",
+    "reviewer": "self-review (M1-05 refresh after get_db function-scope commit)",
     "must_fix_open": 0,
-    "findings": [
-      "Re-verified after adding shared require_active_admin_actor helper in api/deps.py"
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []

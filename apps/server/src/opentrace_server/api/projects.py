@@ -12,14 +12,13 @@ from sqlalchemy.orm import Session
 
 from opentrace_core.schemas.common import Page
 from opentrace_server.api.auth import NO_NUL
-from opentrace_server.api.deps import Principal, client_ip, get_db, require_scope
+from opentrace_server.api.deps import Db, Principal, client_ip, require_scope
 from opentrace_server.api.pagination import DEFAULT_LIMIT, Limit
 from opentrace_server.db.models import Project
 from opentrace_server.errors import ApiError
 from opentrace_server.services import audit, projects
 
 router = APIRouter(tags=["projects"])
-Db = Annotated[Session, Depends(get_db)]
 Reader = Annotated[Principal, Depends(require_scope("read"))]
 Writer = Annotated[Principal, Depends(require_scope("write"))]
 

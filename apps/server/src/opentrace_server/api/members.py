@@ -7,16 +7,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
 
 from opentrace_server.api.auth import EMAIL, NO_NUL
-from opentrace_server.api.deps import Principal, client_ip, get_db, require_admin_user
+from opentrace_server.api.deps import Db, Principal, client_ip, require_admin_user
 from opentrace_server.db.models import User, WorkspaceMember
 from opentrace_server.security import passwords
 from opentrace_server.services import audit, members
 
 router = APIRouter(tags=["members"])
-Db = Annotated[Session, Depends(get_db)]
 Admin = Annotated[Principal, Depends(require_admin_user)]
 Role = Literal["owner", "admin", "member", "viewer"]
 

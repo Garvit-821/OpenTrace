@@ -20,12 +20,11 @@ from opentrace_core.domain import CanonicalCase, ChatMessage, GenerationRequest,
 from opentrace_core.protocols import ModelAdapter
 from opentrace_evaluators import get_evaluator, list_evaluators
 from opentrace_server.api.auth import NO_NUL
-from opentrace_server.api.deps import Principal, check_project_access, get_db, require_scope
+from opentrace_server.api.deps import Db, Principal, check_project_access, require_scope
 from opentrace_server.db.models import EvalDataset, EvalModel, EvalRun, Project
 from opentrace_server.errors import ApiError
 
 router = APIRouter(tags=["evaluations"])
-Db = Annotated[Session, Depends(get_db)]
 Reader = Annotated[Principal, Depends(require_scope("read"))]
 Writer = Annotated[Principal, Depends(require_scope("write"))]
 

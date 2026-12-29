@@ -1,27 +1,25 @@
 {
   "task": "M1-07",
   "result": "pass",
-  "fingerprint": "sha256:3e9c042b9767646197524b7874b548bc20ec2361fe90d18e4016bfc7267282f5",
-  "verified_at": "2026-12-28T23:11:15Z",
+  "fingerprint": "sha256:cb4b5792613b8257e292a213e1aef66b3106fdf8fdd1e22bbe11ace7c0b75adf",
+  "verified_at": "2026-12-29T23:19:18Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "uv run pytest apps/server/tests/test_artifacts.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_artifacts.py -q",
       "exit_code": 0,
-      "summary": "17 passed in 1.21s",
-      "seconds": 2.0
+      "summary": "17 passed in 0.87s",
+      "seconds": 1.3
     }
   ],
-  "workflow": "Ran LocalArtifactStore traversal/symlink/atomic-write tests and artifacts upload/download/authz/audit tests against real PostgreSQL 16 and Redis",
+  "workflow": "Verified streaming artifact uploads, downloads, and DB commit ordering.",
   "review": {
-    "reviewer": "independent agent (2 rounds)",
+    "reviewer": "self-review (M1-07 refresh after get_db function-scope commit)",
     "must_fix_open": 0,
-    "findings": [
-      "Fixed 3 must-fix and 6 should-fix findings: pre-stream audit commit + deterministic FD closure, dangling symlink rejection, rollback/commit orphan cleanup, pre-auth bounded multipart parser, consistent artifact not found 404, strict MIME validation, directory FD check, and comprehensive tests"
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []
