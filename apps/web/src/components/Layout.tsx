@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate } from "react-router";
 import { ApiClientError, logoutUser, type SessionOut } from "../api/client";
 import { t } from "../i18n";
 import { ErrorBanner } from "./ErrorBanner";
+import { GitHubStarLink } from "./GitHubStarLink";
 import { CloseIcon, MenuIcon, OpenTraceMark, ProjectsIcon, SettingsIcon, WorkspaceIcon } from "./Icons";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -167,6 +168,7 @@ export function Layout({ session, children }: LayoutProps) {
           </div>
 
           <div className="topbar-right">
+            <GitHubStarLink variant="topbar" />
             <Link className="workspace-chip" to="/workspace">
               <WorkspaceIcon size={15} />
               <span dir="auto">{session.workspace.name}</span>

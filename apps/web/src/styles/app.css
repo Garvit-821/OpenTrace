@@ -540,11 +540,52 @@ main:focus {
   gap: 16px;
 }
 
+.auth-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
 .auth-footnote {
   font-size: 12px;
   color: var(--text-muted);
   text-align: center;
-  padding-top: 4px;
+}
+
+.auth-star-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.auth-star-link:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.github-star-glyph {
+  color: #eab308;
+  transition: color var(--dur) var(--ease);
+}
+
+.auth-star-link:hover .github-star-glyph,
+.github-star-link:hover .github-star-glyph {
+  color: #d97706;
 }
 
 /* Workspace App Shell (Sidebar + Content) */
@@ -770,6 +811,35 @@ main:focus {
   gap: 10px;
   margin-left: auto;
   min-width: 0;
+}
+
+.github-star-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.github-star-link:hover {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+}
+
+.github-star-short {
+  display: none;
 }
 
 .workspace-chip {
@@ -1408,17 +1478,34 @@ main:focus {
   }
 
   .topbar {
-    padding: 0 14px;
+    padding: 0 12px;
     gap: 8px;
+  }
+
+  .topbar-right {
+    gap: 6px;
   }
 
   .topbar-mobile-brand span {
     display: none;
   }
 
+  .github-star-full {
+    display: none;
+  }
+
+  .github-star-short {
+    display: inline;
+  }
+
+  .github-star-link {
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+
   .workspace-chip {
-    max-width: 155px;
-    padding: 5px 10px;
+    max-width: 112px;
+    padding: 5px 8px;
   }
 
   .workspace-chip-role {

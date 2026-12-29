@@ -77,6 +77,10 @@ test("shows disabled setup notice when bootstrap token is unconfigured", async (
   expect(screen.getByRole("status")).toHaveTextContent("OPENTRACE_BOOTSTRAP_TOKEN");
   expect(screen.getByRole("button", { name: "Create owner & workspace" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Show bootstrap token" })).toBeDisabled();
+  expect(screen.getByRole("link", { name: "Star Garvit-821/OpenTrace on GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/Garvit-821/OpenTrace",
+  );
 });
 
 test("first-run setup toggles secret visibility, creates owner, and transitions to empty projects page", async () => {
@@ -470,6 +474,11 @@ test("navigates sidebar workspace and settings views and toggles theme", async (
   await screen.findByRole("heading", { name: "Projects" });
 
   // Theme switch toggles light -> dark cleanly
+  const starLink = screen.getByRole("link", { name: "Star Garvit-821/OpenTrace on GitHub" });
+  expect(starLink).toHaveAttribute("href", "https://github.com/Garvit-821/OpenTrace");
+  expect(starLink).toHaveAttribute("target", "_blank");
+  expect(starLink).toHaveAttribute("rel", "noopener noreferrer");
+
   const themeBtn = screen.getByRole("button", { name: "Toggle color theme" });
   expect(themeBtn).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(themeBtn);

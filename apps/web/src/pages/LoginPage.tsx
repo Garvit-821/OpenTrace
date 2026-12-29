@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { loginUser } from "../api/client";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { IconInput, SecretInput } from "../components/FormFields";
+import { GitHubStarLink } from "../components/GitHubStarLink";
 import { LockIcon, MailIcon, OpenTraceMark } from "../components/Icons";
 import { t } from "../i18n";
 
@@ -109,7 +110,10 @@ export function LoginPage() {
             </button>
           </form>
 
-          <p className="auth-footnote">{t("auth.securityNote")}</p>
+          <div className="auth-footer">
+            <p className="auth-footnote">{t("auth.securityNote")}</p>
+            <GitHubStarLink variant="auth" />
+          </div>
         </div>
       </section>
     </main>

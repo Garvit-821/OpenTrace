@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { ApiClientError, type SetupStatus, setupOwner } from "../api/client";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { IconInput, SecretInput } from "../components/FormFields";
+import { GitHubStarLink } from "../components/GitHubStarLink";
 import {
   CheckIcon,
   KeyIcon,
@@ -205,7 +206,10 @@ export function SetupPage({ status }: SetupPageProps) {
             </button>
           </form>
 
-          <p className="auth-footnote">{t("auth.securityNote")}</p>
+          <div className="auth-footer">
+            <p className="auth-footnote">{t("auth.securityNote")}</p>
+            <GitHubStarLink variant="auth" />
+          </div>
         </div>
       </section>
     </main>
