@@ -176,7 +176,7 @@ When starting with an empty database (`user_count == 0`), navigating to `http://
 
 ### Step 2 — Signing In (`/login`)
 
-Once an owner exists, unauthenticated visitors are routed to **`/login`**. Sessions use Argon2id password verification, an HTTP-only session cookie (`ot_session`), and double-submit CSRF protection (`ot_csrf` + `X-CSRF-Token`). Public self-signup is intentionally disabled; admins create additional accounts via `POST /api/v1/members`.
+Once an owner exists, unauthenticated visitors are routed to **`/login`**. Sessions use Argon2id password verification, an HTTP-only session cookie (`ot_session`), and double-submit CSRF protection (`ot_csrf` + `X-CSRF-Token`). Public self-signup is intentionally disabled; admins can add and manage accounts in the **Workspace** sidebar view (`POST /api/v1/members`).
 
 ![Sign In Screen](assets/screenshots/02-sign-in.png)
 
@@ -190,7 +190,7 @@ After signing in, the **Projects** view shows every project in your workspace al
 - **`Local judges only`** vs **`Remote judges allowed`** — Prevents accidental prompt egress to remote LLM-as-judge providers unless an admin explicitly opts a project in.
 - **`Created ...`** — Workspace creation timestamp.
 
-Users with write access see the **Create project** panel on the right to create new projects with a display name, optional URL-safe slug, and description.
+Users with write access can click **+ Create project** to open the creation dialog (display name, optional URL-safe slug, and description) and use each card's contextual **`...`** menu to edit privacy settings (`PATCH /api/v1/projects/{project_id}`) or copy its slug and ID. The left sidebar also provides **Workspace** (member roles and activation) and **Settings** (live service readiness and scoped API keys), plus a Light/Dark theme toggle.
 
 ![Projects Workspace Dashboard](assets/screenshots/03-projects-workspace.png)
 
