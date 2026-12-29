@@ -1,27 +1,25 @@
 {
   "task": "M1-03",
   "result": "pass",
-  "fingerprint": "sha256:f8077e334c113983bd9c949eb43059885c0743ff30821715b1f4a3ea604c108c",
-  "verified_at": "2026-12-28T23:10:18Z",
+  "fingerprint": "sha256:17f01a05e9833de2406358ea3340ae5c53fe43d62e48e59f12f8633d89451068",
+  "verified_at": "2026-12-29T23:01:37Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "uv run pytest apps/server/tests/test_migrations.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_migrations.py -q",
       "exit_code": 0,
-      "summary": "8 passed in 0.64s",
-      "seconds": 1.5
+      "summary": "8 passed in 0.54s",
+      "seconds": 1.0
     }
   ],
-  "workflow": "Ran migration tests against real PostgreSQL 16",
+  "workflow": "Verified Alembic migration upgrade/downgrade/re-upgrade and zero drift check against live PostgreSQL 16.",
   "review": {
-    "reviewer": "self-review (after independent review)",
+    "reviewer": "self-review (M1-03 refresh after eval tables migration)",
     "must_fix_open": 0,
-    "findings": [
-      "Re-verified after defaulting OPENTRACE_STORAGE_PATH to tmp_path in conftest.py make_app"
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []

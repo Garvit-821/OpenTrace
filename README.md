@@ -69,14 +69,27 @@ curl -fsS http://127.0.0.1:8000/api/v1/health/ready
 
 Full deployment details, security defaults, and backups live in [`docs/self-hosting.md`](docs/self-hosting.md).
 
-### 3. Using via `npm` (`@garvit-821/opentrace`, Node.js >= 22.12)
+### 3. Zero-Clone Self-Hosted Platform via `npm` (`@garvit-821/opentrace`, Node.js >= 22.12)
 
-Install the TypeScript SDK, `opentrace` CLI, and standalone deterministic evaluators with zero runtime dependencies:
+Launch the complete OpenTrace web dashboard, API, database, migrations, or local Ollama CLI evaluations without cloning GitHub:
 
 ```bash
+# Interactive welcome launcher (01 Continue in CLI / 02 Open Web Dashboard)
+npx @garvit-821/opentrace
+
+# Direct CLI mode & local Ollama checks
+npx @garvit-821/opentrace cli
+npx @garvit-821/opentrace ollama list
+
+# Direct web dashboard mode (starts Postgres/Redis/API/migrations & opens browser)
+npx @garvit-821/opentrace start
+
+# Stop local platform & inspect environment health
+npx @garvit-821/opentrace stop
+npx @garvit-821/opentrace doctor
+
+# Or install the SDK & standalone deterministic evaluators directly
 npm install @garvit-821/opentrace
-# or run CLI commands directly with npx:
-npx @garvit-821/opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
 ```
 
 ---

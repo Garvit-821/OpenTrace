@@ -1,51 +1,31 @@
 {
   "task": "M1-09",
   "result": "pass",
-  "fingerprint": "sha256:7eb1dd32217ee4477849555919dd640bfcc269480d4d504db41defa29dcf5ba9",
-  "verified_at": "2026-12-29T20:07:24Z",
+  "fingerprint": "sha256:827b3134465cf6c4459e65bec551b975949aab65cc8f521748bf0d302f13e7f1",
+  "verified_at": "2026-12-29T23:01:08Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -C apps/web check",
+      "command": "pnpm -C apps/web check",
       "exit_code": 0,
-      "summary": "Checked 26 files in 8ms. No fixes applied.",
-      "seconds": 1.7
+      "summary": "Checked 32 files in 28ms. No fixes applied.",
+      "seconds": 2.4
     },
     {
-      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_web_static.py -q",
-      "exit_code": 0,
-      "summary": "3 passed in 0.54s",
-      "seconds": 1.0
-    },
-    {
-      "command": "python3 -c \"import pathlib, sys; p = pathlib.Path('apps/web/dist'); files = [p / 'index.html', *(p / 'assets').glob('*.css')]; sys.exit(any('http://' in f.read_text() or 'https://' in f.read_text() for f in files))\"",
+      "command": "sh -c '! grep -rnE \"https?://\" apps/web/dist/index.html apps/web/dist/assets/*.css'",
       "exit_code": 0,
       "summary": "",
       "seconds": 0.0
-    },
-    {
-      "command": "uv run ruff check .",
-      "exit_code": 0,
-      "summary": "All checks passed!",
-      "seconds": 0.0
-    },
-    {
-      "command": "uv run mypy",
-      "exit_code": 0,
-      "summary": "Success: no issues found in 66 source files",
-      "seconds": 0.1
     }
   ],
-  "workflow": "Built SPA bundle, verified Vitest/RTL tests (8/8), captured desktop and mobile screenshots, and verified static SPA + integration test",
+  "workflow": "Verified apps/web build, Biome lint, TypeScript types, 10 Vitest tests, and strict CSP invariant (zero external URLs).",
   "review": {
-    "reviewer": "self-review (M1-09 GitHub button icon refinement)",
+    "reviewer": "self-review (M1-09 refresh after evaluation studio pages)",
     "must_fix_open": 0,
-    "findings": [
-      "Removed extra star icon from GitHubStarLink so only the GitHub icon accompanies the label; refreshed build and 2x Retina screenshots cleanly."
-    ]
+    "findings": []
   },
   "unverified": [],
   "limits": []

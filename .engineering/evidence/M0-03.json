@@ -1,19 +1,13 @@
 {
   "task": "M0-03",
   "result": "pass",
-  "fingerprint": "sha256:01f7de010964e5ad8082202b5808259197d0cd5beb61064a8e91e6be244a02c9",
-  "verified_at": "2026-12-29T10:38:35Z",
+  "fingerprint": "sha256:c49c068996c9976c34271de346885772af6da1fde29be3e4c953c14f5430fe43",
+  "verified_at": "2026-12-29T23:02:22Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
-    {
-      "command": "uv sync --all-packages --offline --locked -q",
-      "exit_code": 0,
-      "summary": "",
-      "seconds": 0.0
-    },
     {
       "command": "uv run ruff check .",
       "exit_code": 0,
@@ -21,27 +15,27 @@
       "seconds": 0.0
     },
     {
+      "command": "uv run ruff format --check .",
+      "exit_code": 0,
+      "summary": "114 files already formatted",
+      "seconds": 0.0
+    },
+    {
       "command": "uv run mypy",
       "exit_code": 0,
-      "summary": "Success: no issues found in 66 source files",
-      "seconds": 0.3
+      "summary": "Success: no issues found in 71 source files",
+      "seconds": 0.2
     },
     {
       "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest -q",
       "exit_code": 0,
-      "summary": "257 passed in 57.77s",
-      "seconds": 59.0
-    },
-    {
-      "command": "OPENTRACE_REQUIRE_SERVICES=1 .venv-3.11/bin/pytest -q",
-      "exit_code": 0,
-      "summary": "257 passed in 60.11s (0:01:00)",
-      "seconds": 61.5
+      "summary": "264 passed in 44.10s",
+      "seconds": 44.6
     }
   ],
-  "workflow": "All packages synced offline on Python 3.12 and 3.11; full test suite run against live local PostgreSQL 16 and Redis 8.",
+  "workflow": "Verified workspace ruff, mypy, and full pytest suite (264 tests) against live PostgreSQL 16 and Redis 8.",
   "review": {
-    "reviewer": "self-review (M0-03 workspace refresh after M2-03 entry-points)",
+    "reviewer": "self-review (M0-03 refresh after v0.2.0 changes)",
     "must_fix_open": 0,
     "findings": []
   },

@@ -16,7 +16,31 @@ Or run CLI commands without installing globally via `npx`:
 npx @garvit-821/opentrace --help
 ```
 
-## Quickstart
+## Quickstart (Zero-Clone Self-Hosted Platform)
+
+Run the interactive launcher — no git clone or manual Python setup required:
+
+```bash
+# Interactive welcome launcher (choose 01 Continue in CLI or 02 Open Web Dashboard)
+npx @garvit-821/opentrace
+
+# Direct CLI mode & local Ollama evaluations
+npx @garvit-821/opentrace cli
+npx @garvit-821/opentrace ollama list
+npx @garvit-821/opentrace ollama eval --model qwen2.5:7b --prompt "Reply OK" --evaluator contains --config '{"substrings":["OK"]}'
+
+# Direct web dashboard launch (PostgreSQL, Redis, migrations, API & bundled UI)
+npx @garvit-821/opentrace start
+
+# Check platform status & stop local services
+npx @garvit-821/opentrace status
+npx @garvit-821/opentrace stop
+
+# Diagnose Node, Python/uv, PostgreSQL, Redis, Ollama & ports
+npx @garvit-821/opentrace doctor
+```
+
+State, secrets (`0600`), PostgreSQL/Redis data directories, reports, and cached runtimes are stored under `~/.opentrace/` (override with `OPENTRACE_HOME`).
 
 ### 1. TypeScript / JavaScript API Client
 

@@ -1756,8 +1756,8 @@
         "uv run pytest -q"
       ],
       "evidence": ".engineering/evidence/M0-03.json",
-      "fingerprint": "sha256:01f7de010964e5ad8082202b5808259197d0cd5beb61064a8e91e6be244a02c9",
-      "tested_revision": "883b96e",
+      "fingerprint": "sha256:c49c068996c9976c34271de346885772af6da1fde29be3e4c953c14f5430fe43",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []
@@ -1846,8 +1846,8 @@
         "python3 -c 'import yaml' (or actionlint if present)"
       ],
       "evidence": ".engineering/evidence/M0-05.json",
-      "fingerprint": "sha256:579c2d782c1edf986d81db4a6a5908ed5034569cfb074e74787f89c21b860d0b",
-      "tested_revision": "ece721c",
+      "fingerprint": "sha256:6a2b6986b3d92320a648fb76b11ca2488d06ebfb190b560fb8b937129b2db923",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []
@@ -2005,8 +2005,8 @@
         "review"
       ],
       "evidence": ".engineering/evidence/M0-09.json",
-      "fingerprint": "sha256:2a3e1d286044007ff3feccb178d923355a268de4d8a3841fb2128cc4d4f63175",
-      "tested_revision": "c9b8bf0",
+      "fingerprint": "sha256:ea1b636828866492f6380bb5cd84cef0386f53f26d70017f2ee6d2fa4e36f4f7",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []
@@ -2101,8 +2101,8 @@
         "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q"
       ],
       "evidence": ".engineering/evidence/M1-02.json",
-      "fingerprint": "sha256:62302dd48a562a42682f7703f4c3aa4a77f0cf10fa7c42b708e38ee581aba527",
-      "tested_revision": "5e67fb8",
+      "fingerprint": "sha256:031d301345c8eb5923132936b837d9e0903f8d1d762da9a76ae73750883e02ac",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []
@@ -2143,8 +2143,8 @@
         "uv run pytest apps/server/tests/test_migrations.py -q"
       ],
       "evidence": ".engineering/evidence/M1-03.json",
-      "fingerprint": "sha256:f8077e334c113983bd9c949eb43059885c0743ff30821715b1f4a3ea604c108c",
-      "tested_revision": "78fe59b",
+      "fingerprint": "sha256:17f01a05e9833de2406358ea3340ae5c53fe43d62e48e59f12f8633d89451068",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []
@@ -2419,8 +2419,8 @@
         "uv run pytest apps/server/tests/test_web_static.py -q"
       ],
       "evidence": ".engineering/evidence/M1-09.json",
-      "fingerprint": "sha256:7eb1dd32217ee4477849555919dd640bfcc269480d4d504db41defa29dcf5ba9",
-      "tested_revision": "af6c25f",
+      "fingerprint": "sha256:827b3134465cf6c4459e65bec551b975949aab65cc8f521748bf0d302f13e7f1",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []
@@ -2584,8 +2584,8 @@
         "uv run pytest packages/adapters/tests -q"
       ],
       "evidence": ".engineering/evidence/M2-02.json",
-      "fingerprint": "sha256:0c1ac54fbcf7848866b5ffada0f2c2aa68bafbacb7fefca063f0600ff0eed159",
-      "tested_revision": "6b15d95",
+      "fingerprint": "sha256:3faf6a45fc84b613535f136f4a072a23325fbad59b734b4df6159ddf323a2b5a",
+      "tested_revision": "5e32bc4",
       "review": {
         "status": "none",
         "findings": []

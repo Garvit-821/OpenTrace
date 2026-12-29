@@ -9,8 +9,8 @@ This guide documents every step before, during, and after publishing updates to 
 | Workflow | Trigger | Publishes? | What it does |
 |---|---|---|---|
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | `push` (`main`), `pull_request`, `workflow_call` | No | Runs Python `3.11` & `3.12` (`ruff`, `mypy`, `pytest`, `eng.py validate`), Web + JS (`apps/web check`, `packages/js check`, `npm pack --dry-run`), dependency audits (`pip-audit`, `pnpm audit --prod`), and full-history `gitleaks` secret scan. |
-| [`.github/workflows/publish-npm.yml`](../.github/workflows/publish-npm.yml) | Tag `npm-v*` or `v*`, or manual `workflow_dispatch` | Yes (npm + GitHub Packages) | Runs all `ci.yml` gates first, verifies `packages/js/package.json` matches the tag version, then idempotently publishes to `registry.npmjs.org` (`NPM_TOKEN`) and `npm.pkg.github.com` (`GITHUB_TOKEN`). |
-| [`.github/workflows/release.yml`](../.github/workflows/release.yml) | Tag `v*` only | No (artifacts only) | Runs `ci.yml`, builds `dist/python`, `dist/npm`, and `apps/web/dist`, and uploads a `release-<tag>` GitHub Actions artifact bundle. |
+| [`.github/workflows/publish-npm.yml`](../.github/workflows/publish-npm.yml) | Tag `npm-v*` or `v*`, or manual `workflow_dispatch` | Yes (npm + GitHub Packages) | Runs all `ci.yml` gates first, builds `apps/web/dist` & Python wheels, bundles assets into `packages/js/assets/`, verifies version matches tag, then idempotently publishes to `registry.npmjs.org` (`NPM_TOKEN`) and `npm.pkg.github.com` (`GITHUB_TOKEN`). |
+| [`.github/workflows/release.yml`](../.github/workflows/release.yml) | Tag `v*` only | Creates GitHub Release | Runs `ci.yml`, builds `dist/python`, `dist/npm`, `opentrace-platform-<tag>.tar.gz`, and `SHA256SUMS.txt`, and publishes them to the GitHub Release for zero-clone runtime downloads. |
 
 ### Tag rules (important)
 
