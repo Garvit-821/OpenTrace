@@ -1,32 +1,38 @@
 {
   "task": "M0-04",
   "result": "pass",
-  "fingerprint": "sha256:7de00a47ecd0035bdb6e04bd46a22b346a11bce17212e4ddd7de3cb3ce0b0401",
-  "verified_at": "2026-12-28T23:42:33Z",
+  "fingerprint": "sha256:eba177e6d8fb107b0dfbb6124e6e42414e5b1c3cd61b8eb6388bbfced7cdf354",
+  "verified_at": "2026-12-29T17:57:58Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
       "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile",
       "exit_code": 0,
-      "summary": "Done in 218ms using pnpm v12.21.0",
+      "summary": "Done in 241ms using pnpm v12.21.0",
       "seconds": 0.3
     },
     {
-      "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -C apps/web check",
+      "command": "make web-check",
       "exit_code": 0,
       "summary": "Checked 19 files in 19ms. No fixes applied.",
-      "seconds": 5.9
+      "seconds": 5.8
+    },
+    {
+      "command": "make js-check",
+      "exit_code": 0,
+      "summary": "npm notice",
+      "seconds": 2.2
     }
   ],
   "workflow": "",
   "review": {
-    "reviewer": "independent agent",
+    "reviewer": "self-review (M0-04 refresh after adding packages/js)",
     "must_fix_open": 0,
     "findings": [
-      "Re-verified after adding web runtime dependencies (react-router, @tanstack/react-query, openapi-fetch, openapi-typescript); zero third-party CDN/font URLs in apps/web/dist"
+      "Added packages/js to pnpm-workspace.yaml and package.json cleanly; verified frozen-lockfile install, Biome, TypeScript, Vitest, Vite build, and npm pack --dry-run."
     ]
   },
   "unverified": [],

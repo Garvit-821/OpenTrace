@@ -270,15 +270,39 @@ usage: opentrace-server [-h] {api,openapi,migrate} ...
 |---|---|
 | `python3 tools/envcheck.py [--json]` | Check system Python, `uv`, Node.js, `pnpm`, Postgres 16+, Redis 7+, Docker, Ollama, GPU. |
 | `python3 tools/devservices.py start \| stop \| status \| env` | Manage local loopback PostgreSQL (`54329`) and Redis (`63799`) in `.local/`. |
-| `make install` | Install all Python packages + `apps/web` JS dependencies. |
-| `make check` | Run all CI gates (`ruff check`, `ruff format --check`, `mypy`, `pytest`, web checks, graph validation). |
+| `make install` | Install all Python packages + `apps/web` and `packages/js` workspace dependencies. |
+| `make check` | Run all CI gates (`ruff`, `mypy`, `pytest`, web checks, `opentrace` npm checks & pack verification, graph validation). |
 | `make py311` | Sync `.venv-3.11` and run full pytest suite against Python 3.11. |
-| `make fmt` | Auto-format Python and web source files. |
+| `make js-check` | Run Biome lint, TypeScript typecheck, Vitest unit tests, build, and `npm pack --dry-run` on `packages/js`. |
+| `make fmt` | Auto-format Python, web, and npm package source files. |
 | `make openapi` | Regenerate `apps/server/openapi.json`. |
 
 ---
 
-## 5. Python SDK (`opentrace_llm`) Usage & Functions
+## 5. TypeScript / JavaScript SDK & Python SDK (`opentrace` npm / `opentrace_llm`)
+
+### 5.0 TypeScript / Node.js (`npm install opentrace`)
+
+[`packages/js`](../packages/js/README.md) packages the typed OpenTrace API client, Node CLI (`opentrace`), canonical hashing / single-pass prompt utilities (`opentrace/core`), and all 6 deterministic evaluators (`opentrace/evaluators`) as a zero-dependency npm package targeting Node.js `>= 22.12.0`.
+
+```bash
+npm install opentrace
+npx opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
+```
+
+```ts
+import { OpenTrace, getEvaluator } from "opentrace";
+
+const client = new OpenTrace({
+  baseUrl: process.env.OPENTRACE_BASE_URL ?? "http://localhost:8000",
+  apiKey: process.env.OPENTRACE_API_KEY,
+});
+const page = await client.projects.list({ limit: 20 });
+```
+
+See [`packages/js/README.md`](../packages/js/README.md) for subpath exports (`opentrace`, `opentrace/core`, `opentrace/evaluators`, `opentrace/client`, `opentrace/errors`) and packaging instructions.
+
+### Python SDK (`opentrace_llm`) Usage & Functions
 
 Import the synchronous HTTP client from `opentrace_llm`. It includes explicit timeouts, jittered exponential backoff retries for idempotent methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`, and `POST` with an `Idempotency-Key` header) on `429`/`502`/`503`/`504` responses, and structured error handling that never leaks API keys into tracebacks.
 

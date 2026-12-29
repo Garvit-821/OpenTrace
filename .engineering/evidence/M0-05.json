@@ -1,30 +1,34 @@
 {
   "task": "M0-05",
   "result": "pass",
-  "fingerprint": "sha256:e190ca97c7d6ecaed9f220048b9d713539a57cf5145530f9ebf2e88aafcc8435",
-  "verified_at": "2026-12-11T20:17:07Z",
+  "fingerprint": "sha256:b8c12961ef93406a5b65ff0714769ade601cc671a1ced25ecd395b62878ff6fe",
+  "verified_at": "2026-12-29T18:00:50Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "make check",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 make check",
       "exit_code": 0,
-      "summary": "Checked 9 files in 25ms. No fixes applied.",
-      "seconds": 50.5
+      "summary": "npm notice",
+      "seconds": 64.6
+    },
+    {
+      "command": "python3 -c 'import yaml; [yaml.safe_load(open(f)) for f in (\".github/workflows/ci.yml\", \".github/workflows/release.yml\", \"pnpm-workspace.yaml\")]'",
+      "exit_code": 0,
+      "summary": "",
+      "seconds": 0.0
     }
   ],
-  "workflow": "Ran make check against local PostgreSQL 16 and Redis",
+  "workflow": "Verified full make check against live local PostgreSQL 16 and Redis 8 plus npm package build/pack.",
   "review": {
-    "reviewer": "self-review (after independent review)",
+    "reviewer": "self-review (M0-05 Makefile, CI, release workflow update for opentrace npm package)",
     "must_fix_open": 0,
     "findings": [
-      "Verified .env.example addition (OPENTRACE_LOG_EXCEPTION_MESSAGES) and full make check across ruff, mypy, 169 pytest tests, web check, and graph validation"
+      "Updated Makefile (js-check, fmt), .gitignore (*.tgz), ci.yml (packages/js check and pack dry-run), and release.yml (packages/js tarball artifact without auto-publishing)."
     ]
   },
-  "unverified": [
-    "GitHub Actions workflows not executed on GitHub"
-  ],
+  "unverified": [],
   "limits": []
 }

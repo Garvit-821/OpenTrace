@@ -156,6 +156,20 @@ for evaluator_name, config in [
 | `opentrace_adapters` | `get_adapter`, `list_adapters`, `AdapterRegistry`, `FakeAdapter`, `run_adapter_contract` |
 | `opentrace_evaluators` | `get_evaluator`, `list_evaluators`, `EvaluatorRegistry`, `ExactMatchEvaluator` (`exact`), `ContainsEvaluator` (`contains`), `RegexEvaluator` (`regex`), `JsonValidEvaluator` (`json_valid`), `JsonSchemaEvaluator` (`json_schema`), `InstructionCheckEvaluator` (`instruction_check`), `run_evaluator_contract` |
 
+### 3. TypeScript / JavaScript `npm` Package (`opentrace`)
+
+For Node.js (`>= 22.12`) and TypeScript projects, [`packages/js`](packages/js/README.md) provides a zero-runtime-dependency `opentrace` npm package with the typed API client (`OpenTrace`), `opentrace` CLI (`init`, `health`, `project`, `eval`), `opentrace/core`, and `opentrace/evaluators`:
+
+```ts
+import { OpenTrace, getEvaluator } from "opentrace";
+
+const client = new OpenTrace({ baseUrl: "http://localhost:8000", apiKey: process.env.OPENTRACE_API_KEY });
+const projects = await client.projects.list({ limit: 20 });
+console.log(projects.items.map((p) => p.slug));
+```
+
+Run `npx opentrace eval --evaluator json_valid --output '{"ok":true}'` directly in the terminal. See [`packages/js/README.md`](packages/js/README.md).
+
 ---
 
 ## Documentation Index

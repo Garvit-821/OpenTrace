@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-29T10:42:45Z
+- Written: 2026-12-29T18:00:59Z
 - Handoff: clean
-- Git: `main` at `9012aa6 feat(evaluators): add deterministic evaluators, entry-point registry, and contract suite` with 5 uncommitted path(s)
+- Git: `main` at `2d4200b docs: add detailed user guide, CLI/SDK reference, and screenshots in README` with 14 uncommitted path(s)
 - Accepted tasks: 22/72
 
 ## Next action
 
-Continue with M2-04 Model registry API
+Continue M2-04 Model registry API (or run npm publish manually from packages/js when ready to release on npmjs.com)
 
 ## In progress
 
@@ -24,11 +24,20 @@ Continue with M2-04 Model registry API
 
 ## Uncommitted
 
+- ` M .engineering/evidence/M0-04.json`
+- ` M .engineering/evidence/M0-05.json`
 - ` M .engineering/evidence/M0-09.json`
 - ` M .engineering/graph.json`
+- ` M .github/workflows/ci.yml`
+- ` M .github/workflows/release.yml`
+- ` M .gitignore`
+- ` M Makefile`
 - ` M README.md`
-- `?? docs/assets/`
-- `?? docs/user-guide.md`
+- ` M docs/user-guide.md`
+- ` M package.json`
+- ` M pnpm-lock.yaml`
+- ` M pnpm-workspace.yaml`
+- `?? packages/js/`
 
 ## Resume
 

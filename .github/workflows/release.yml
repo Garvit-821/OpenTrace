@@ -24,10 +24,13 @@ jobs:
           node-version: "24"
       - run: corepack enable pnpm && pnpm install --frozen-lockfile
       - run: pnpm -C apps/web build
+      - run: pnpm -C packages/js build
+      - run: mkdir -p dist/npm && cd packages/js && npm pack --pack-destination ../../dist/npm
       - run: uv build --all-packages --out-dir dist/python
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ github.ref_name }}
           path: |
             dist/python
+            dist/npm
             apps/web/dist

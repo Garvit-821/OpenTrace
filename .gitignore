@@ -10,12 +10,13 @@ __pycache__/
 build/
 dist/
 
-# Web
+# Web / npm
 node_modules/
 apps/web/dist/
 apps/web/test-results/
 apps/web/playwright-report/
 *.tsbuildinfo
+*.tgz
 
 # Local state: dev services, generated secrets, artifacts
 .local/

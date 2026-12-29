@@ -5,6 +5,9 @@
   "engines": { "node": ">=22.12" },
   "scripts": {
     "web:check": "pnpm -C apps/web check",
-    "web:build": "pnpm -C apps/web build"
+    "web:build": "pnpm -C apps/web build",
+    "js:check": "pnpm -C packages/js check",
+    "js:build": "pnpm -C packages/js build",
+    "js:pack": "pnpm -C packages/js pack:check"
   }
 }

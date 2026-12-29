@@ -1,11 +1,11 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:87d649eeb883f641da840fd17163511e733c844fe1ccc221a1eb8be595d08a6c",
-  "verified_at": "2026-12-29T10:42:44Z",
+  "fingerprint": "sha256:0cf1b0411a6514c2a31d58edfb4c7e9cda72e35423ebf985331ae5a3bf9681a0",
+  "verified_at": "2026-12-29T18:00:52Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.9.6"
+    "python": "3.12.16"
   },
   "checks": [
     {
@@ -15,24 +15,18 @@
       "seconds": 0.1
     },
     {
-      "command": "make py-type",
+      "command": "make js-check",
       "exit_code": 0,
-      "summary": "Success: no issues found in 66 source files",
-      "seconds": 0.5
-    },
-    {
-      "command": "ls -1 docs/assets/screenshots/01-owner-setup.png docs/assets/screenshots/02-sign-in.png docs/assets/screenshots/03-projects-workspace.png docs/assets/screenshots/04-cli-workflow.png docs/assets/screenshots/05-evaluator-quickstart.png",
-      "exit_code": 0,
-      "summary": "docs/assets/screenshots/05-evaluator-quickstart.png",
-      "seconds": 0.0
+      "summary": "npm notice",
+      "seconds": 2.2
     }
   ],
   "workflow": "",
   "review": {
-    "reviewer": "self-review (M0-09 README refresh)",
+    "reviewer": "self-review (M0-09 README refresh for npm package)",
     "must_fix_open": 0,
     "findings": [
-      "Updated README.md with verified screenshots and user guide links while preserving Apache-2.0 license, CONTRIBUTING, SECURITY, provisional naming disclosure (PRD §14.1), and truthful milestone status."
+      "README.md includes verified opentrace npm usage alongside Apache-2.0 license, CONTRIBUTING, SECURITY, provisional naming notice, and truthful milestone status."
     ]
   },
   "unverified": [],
