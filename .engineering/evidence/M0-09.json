@@ -1,8 +1,8 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:2821764ba40073e996404f4a6f84e459daf77e9dd06258e6205fe363220cc5e2",
-  "verified_at": "2026-12-29T19:44:04Z",
+  "fingerprint": "sha256:2a3e1d286044007ff3feccb178d923355a268de4d8a3841fb2128cc4d4f63175",
+  "verified_at": "2026-12-29T21:57:07Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -12,21 +12,21 @@
       "command": "make py-lint",
       "exit_code": 0,
       "summary": "108 files already formatted",
-      "seconds": 0.2
+      "seconds": 0.1
     },
     {
       "command": "make js-check",
       "exit_code": 0,
       "summary": "npm notice",
-      "seconds": 1.7
+      "seconds": 1.6
     }
   ],
   "workflow": "",
   "review": {
-    "reviewer": "self-review (M0-09 README logo header)",
+    "reviewer": "self-review (M0-09 README index link to guide.md and findings)",
     "must_fix_open": 0,
     "findings": [
-      "Added docs/assets/logo.jpg OpenTrace brand banner at the top of README.md while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
+      "Added guide.md and findings/ links to README.md Documentation Index while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
     ]
   },
   "unverified": [],

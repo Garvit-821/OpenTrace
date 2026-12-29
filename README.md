@@ -233,6 +233,7 @@ See [`packages/js/README.md`](packages/js/README.md) and [`docs/user-guide.md`](
 | Document | Description |
 |---|---|
 | **[`docs/user-guide.md`](docs/user-guide.md)** | Complete user guide: setup, screenshots, CLI, Python SDK, core evaluation libraries, HTTP API routes, env vars, troubleshooting |
+| **[`guide.md`](guide.md)** | Practical guide for benchmarking local LLMs (Ollama, LM Studio, llama.cpp) and logging results in [`findings/`](findings/README.md) |
 | [`docs/development.md`](docs/development.md) | Contributor workstation setup without Docker (`tools/envcheck.py`, `tools/devservices.py`, hooks, supervisor) |
 | [`docs/self-hosting.md`](docs/self-hosting.md) | Docker Compose deployment, security hardening, TLS reverse proxy, and backups |
 | [`docs/publishing-npm.md`](docs/publishing-npm.md) | Step-by-step release checklist, dual-registry publishing (`npmjs.org` + GitHub Packages), verification, and recovery |
