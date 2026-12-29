@@ -8,7 +8,7 @@ import { GitHubStarLink } from "../components/GitHubStarLink";
 import { LockIcon, MailIcon, OpenTraceMark } from "../components/Icons";
 import { t } from "../i18n";
 
-function safeRedirectTarget(state: unknown): string {
+export function safeRedirectTarget(state: unknown): string {
   if (!state || typeof state !== "object" || !("from" in state)) {
     return "/projects";
   }

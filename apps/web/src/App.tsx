@@ -8,7 +8,7 @@ import { Layout } from "./components/Layout";
 import { t } from "./i18n";
 import { ComparePage } from "./pages/ComparePage";
 import { DatasetsPage } from "./pages/DatasetsPage";
-import { LoginPage } from "./pages/LoginPage";
+import { LoginPage, safeRedirectTarget } from "./pages/LoginPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { RunsPage } from "./pages/RunsPage";
@@ -124,6 +124,8 @@ export function AppRoutes() {
   return (
     <Layout session={session}>
       <Routes>
+        <Route path="/login" element={<PostAuthRedirect />} />
+        <Route path="/setup" element={<Navigate to="/projects" replace />} />
         <Route path="/projects" element={<ProjectsPage session={session} />} />
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/datasets" element={<DatasetsPage />} />
@@ -135,6 +137,11 @@ export function AppRoutes() {
       </Routes>
     </Layout>
   );
+}
+
+function PostAuthRedirect() {
+  const location = useLocation();
+  return <Navigate to={safeRedirectTarget(location.state)} replace />;
 }
 
 export function App() {
