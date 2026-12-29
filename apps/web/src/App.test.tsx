@@ -85,6 +85,7 @@ test("shows disabled setup notice when bootstrap token is unconfigured", async (
 
 test("first-run setup toggles secret visibility, creates owner, and transitions to empty projects page", async () => {
   const session = makeSession();
+  let setupBody: Record<string, unknown> | null = null;
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const req = input instanceof Request ? input : new Request(String(input), init);
     const url = new URL(req.url, "http://localhost");
@@ -92,6 +93,7 @@ test("first-run setup toggles secret visibility, creates owner, and transitions 
       return jsonResponse(200, { setup_required: true, setup_enabled: true });
     }
     if (url.pathname === "/api/v1/setup" && req.method === "POST") {
+      setupBody = (await req.clone().json()) as Record<string, unknown>;
       return jsonResponse(201, session);
     }
     if (url.pathname === "/api/v1/auth/me") {
@@ -118,12 +120,13 @@ test("first-run setup toggles secret visibility, creates owner, and transitions 
   fireEvent.click(screen.getByRole("button", { name: "Show password" }));
   expect(passwordInput).toHaveAttribute("type", "text");
 
-  fireEvent.change(tokenInput, { target: { value: "secret-boot" } });
+  fireEvent.change(tokenInput, { target: { value: "  OPENTRACE_BOOTSTRAP_TOKEN=secret-boot \n" } });
   fireEvent.change(screen.getByLabelText("Owner email"), { target: { value: "owner@example.com" } });
   fireEvent.change(passwordInput, { target: { value: "correct horse battery" } });
   fireEvent.click(screen.getByRole("button", { name: "Create owner & workspace" }));
 
   expect(await screen.findByRole("heading", { name: "No projects yet" })).toBeInTheDocument();
+  expect(setupBody).toMatchObject({ bootstrap_token: "secret-boot" });
   expect(fetchSpy).toHaveBeenCalled();
 });
 

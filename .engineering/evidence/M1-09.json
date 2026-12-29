@@ -1,8 +1,8 @@
 {
   "task": "M1-09",
   "result": "pass",
-  "fingerprint": "sha256:b4a7cb6574e2c2db7cbf025d9aff21b904f41fae1992007429411e3151da4a1e",
-  "verified_at": "2026-12-29T23:18:48Z",
+  "fingerprint": "sha256:c482e01e1bcbe54e132ae38cf6a41242ac9977488a5cd34fdd88255cac88b769",
+  "verified_at": "2026-12-29T23:39:09Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -11,8 +11,8 @@
     {
       "command": "pnpm -C apps/web check",
       "exit_code": 0,
-      "summary": "Checked 32 files in 27ms. No fixes applied.",
-      "seconds": 2.3
+      "summary": "Checked 32 files in 12ms. No fixes applied.",
+      "seconds": 1.9
     },
     {
       "command": "sh -c '! grep -rnE \"https?://\" apps/web/dist/index.html apps/web/dist/assets/*.css'",
@@ -21,9 +21,9 @@
       "seconds": 0.0
     }
   ],
-  "workflow": "Verified post-login redirect race fix, Vite build, Biome, TypeScript, and 10/10 Vitest checks.",
+  "workflow": "Verified trimmed bootstrap token copy-paste normalization in SetupPage, full web check, and strict CSP invariant.",
   "review": {
-    "reviewer": "self-review (M1-09 refresh after post-login redirect race fix)",
+    "reviewer": "self-review (M1-09 refresh after bootstrap token normalization)",
     "must_fix_open": 0,
     "findings": []
   },

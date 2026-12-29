@@ -20,6 +20,14 @@ interface SetupPageProps {
   status: SetupStatus;
 }
 
+function normalizeBootstrapToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("OPENTRACE_BOOTSTRAP_TOKEN=")) {
+    return trimmed.slice("OPENTRACE_BOOTSTRAP_TOKEN=".length).trim();
+  }
+  return trimmed;
+}
+
 export function SetupPage({ status }: SetupPageProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -65,7 +73,7 @@ export function SetupPage({ status }: SetupPageProps) {
     }
     setValidationError(null);
     mutation.mutate({
-      bootstrap_token: bootstrapToken,
+      bootstrap_token: normalizeBootstrapToken(bootstrapToken),
       email: email.trim(),
       password,
       display_name: displayName.trim() ? displayName.trim() : null,
