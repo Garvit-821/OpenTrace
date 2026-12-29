@@ -1,8 +1,8 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:14baeeb9604cebc63c4b5b7a392706a6245836c85c5acac622246ab0ec7d26a9",
-  "verified_at": "2026-12-29T18:13:19Z",
+  "fingerprint": "sha256:aa8b82025fd75557ad5c58fc92da6eaece9e45f554cfaa9b7afdc2705af81342",
+  "verified_at": "2026-12-29T18:16:58Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -23,10 +23,10 @@
   ],
   "workflow": "",
   "review": {
-    "reviewer": "self-review (M0-09 README refresh for @garvit-821/opentrace)",
+    "reviewer": "self-review (M0-09 README refresh for npm usage guide)",
     "must_fix_open": 0,
     "findings": [
-      "Updated README.md for @garvit-821/opentrace npm package name while preserving Apache-2.0 license, CONTRIBUTING, SECURITY, provisional naming notice, and truthful milestone status."
+      "Updated README.md and docs/user-guide.md with complete @garvit-821/opentrace npm SDK, CLI, and evaluator guides while preserving Apache-2.0, CONTRIBUTING, SECURITY, provisional naming, and truthful status."
     ]
   },
   "unverified": [],

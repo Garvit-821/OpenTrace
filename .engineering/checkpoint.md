@@ -1,13 +1,13 @@
 # Checkpoint
 
-- Written: 2026-12-29T18:13:20Z
+- Written: 2026-12-29T18:16:58Z
 - Handoff: clean
-- Git: `main` at `6464ab8 build(js): normalize package.json bin and repository url for npm publish` with 6 uncommitted path(s)
+- Git: `main` at `0e83d3f chore(js): rename npm package to @garvit-821/opentrace with public access` with 4 uncommitted path(s)
 - Accepted tasks: 22/72
 
 ## Next action
 
-Push commit to GitHub and publish @garvit-821/opentrace on npmjs.org, then continue M2-04
+Push documentation commit to GitHub and continue M2-04 Model registry API
 
 ## In progress
 
@@ -28,8 +28,6 @@ Push commit to GitHub and publish @garvit-821/opentrace on npmjs.org, then conti
 - ` M .engineering/graph.json`
 - ` M README.md`
 - ` M docs/user-guide.md`
-- ` M packages/js/README.md`
-- ` M packages/js/package.json`
 
 ## Resume
 

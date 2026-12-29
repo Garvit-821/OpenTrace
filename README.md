@@ -65,21 +65,38 @@ curl -fsS http://127.0.0.1:8000/api/v1/health/ready
 
 Full deployment details, security defaults, and backups live in [`docs/self-hosting.md`](docs/self-hosting.md).
 
+### 3. Using via `npm` (`@garvit-821/opentrace`, Node.js >= 22.12)
+
+Install the TypeScript SDK, `opentrace` CLI, and standalone deterministic evaluators with zero runtime dependencies:
+
+```bash
+npm install @garvit-821/opentrace
+# or run CLI commands directly with npx:
+npx @garvit-821/opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
+```
+
 ---
 
 ## Commands Cheat Sheet
 
-### `opentrace` CLI
+### `opentrace` CLI (Python or `npm` / `npx`)
 
 ```bash
 export OPENTRACE_BASE_URL="http://localhost:8000"
 export OPENTRACE_API_KEY="otk_..."   # create via /api/v1/api-keys while signed in as admin
 
+# Python CLI (from workspace checkout):
 uv run opentrace init --path .env --base-url http://localhost:8000 [--force] [--json]
 uv run opentrace project create --name "Customer Support RAG" --slug customer-support-rag
 uv run opentrace project list [--limit 50] [--cursor <cursor>] [--json]
 uv run opentrace project get <PROJECT_ID> [--json]
 uv run opentrace project update <PROJECT_ID> --min-slice-sample-count 50 [--clear-description]
+
+# Or via npm package (`npx @garvit-821/opentrace` / global `opentrace`):
+npx @garvit-821/opentrace health --ready
+npx @garvit-821/opentrace eval --list
+npx @garvit-821/opentrace eval --evaluator exact --output "Paris" --reference "Paris" --json
+npx @garvit-821/opentrace project list --json
 ```
 
 ### `opentrace-server` & Workspace Tasks
@@ -158,17 +175,52 @@ for evaluator_name, config in [
 
 ### 3. TypeScript / JavaScript `npm` Package (`@garvit-821/opentrace`)
 
-For Node.js (`>= 22.12`) and TypeScript projects, [`packages/js`](packages/js/README.md) provides the zero-runtime-dependency `@garvit-821/opentrace` npm package with the typed API client (`OpenTrace`), `opentrace` CLI (`init`, `health`, `project`, `eval`), `@garvit-821/opentrace/core`, and `@garvit-821/opentrace/evaluators`:
+For Node.js (`>= 22.12`) and TypeScript projects, install **`@garvit-821/opentrace`** (zero external runtime dependencies) for the typed HTTP client, `opentrace` CLI, canonical utilities, and all 6 deterministic evaluators:
 
-```ts
-import { OpenTrace, getEvaluator } from "@garvit-821/opentrace";
-
-const client = new OpenTrace({ baseUrl: "http://localhost:8000", apiKey: process.env.OPENTRACE_API_KEY });
-const projects = await client.projects.list({ limit: 20 });
-console.log(projects.items.map((p) => p.slug));
+```bash
+npm install @garvit-821/opentrace
 ```
 
-Run `npx @garvit-821/opentrace eval --evaluator json_valid --output '{"ok":true}'` directly in the terminal. See [`packages/js/README.md`](packages/js/README.md).
+```ts
+import { OpenTrace, canonicalJson, getEvaluator, listEvaluators, renderMessages } from "@garvit-821/opentrace";
+
+// 1. Talk to a self-hosted OpenTrace server
+const client = new OpenTrace({
+  baseUrl: process.env.OPENTRACE_BASE_URL ?? "http://localhost:8000",
+  apiKey: process.env.OPENTRACE_API_KEY,
+});
+const health = await client.health.ready();
+const projects = await client.projects.list({ limit: 20 });
+console.log(health.status, projects.items.map((p) => p.slug));
+
+// 2. Run deterministic evaluators offline in Node.js / CI
+const schemaCheck = getEvaluator("json_schema").evaluate(
+  {
+    case_id: "case-1",
+    input: {
+      messages: [{ role: "user", content: "Return JSON with answer." }],
+      output_schema: { type: "object", properties: { answer: { type: "string" } }, required: ["answer"] },
+    },
+    expected_behavior: "should_answer",
+    language: "en",
+    category: "extraction",
+    reference_output: { answer: "Paris" },
+  },
+  { status: "succeeded", output_text: '{"answer":"Paris"}' },
+  { use_case_schema: true },
+);
+console.log(listEvaluators().map((e) => e.name), schemaCheck[0]);
+```
+
+| Subpath Import | Contents |
+|---|---|
+| `@garvit-821/opentrace` | Full SDK client (`OpenTrace`), errors, core helpers, and deterministic evaluators |
+| `@garvit-821/opentrace/client` | `OpenTrace`, `HealthClient`, `AuthClient`, `ProjectsClient`, `MembersClient`, `ApiKeysClient`, `ArtifactsClient` |
+| `@garvit-821/opentrace/evaluators` | `getEvaluator`, `listEvaluators`, `EvaluatorRegistry`, all 6 evaluators, `runEvaluatorContract` |
+| `@garvit-821/opentrace/core` | `canonicalJson`, `contentHash`, `caseContentHash`, `datasetContentHash`, `renderPrompt`, `renderMessages`, `redactSecrets` |
+| `@garvit-821/opentrace/errors` | `OpenTraceError`, `OpenTraceConfigError`, `OpenTraceTransportError`, `OpenTraceApiError` |
+
+See [`packages/js/README.md`](packages/js/README.md) and [`docs/user-guide.md`](docs/user-guide.md) §5 for full npm documentation.
 
 ---
 

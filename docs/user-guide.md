@@ -14,9 +14,10 @@ Welcome to the complete user guide for **OpenTrace** — a self-hosted platform 
 2. [Prerequisites & Installation](#2-prerequisites--installation)
    - [Option A: Local Development Stack (macOS / Linux / WSL2, No Docker)](#option-a-local-development-stack-macos--linux--wsl2-no-docker)
    - [Option B: Self-Hosted Stack with Docker Compose](#option-b-self-hosted-stack-with-docker-compose)
+   - [Option C: Client SDK, CLI & Evaluators via npm (`@garvit-821/opentrace`)](#option-c-client-sdk-cli--evaluators-via-npm-garvit-821opentrace)
 3. [First-Run Setup & Web Dashboard Walkthrough](#3-first-run-setup--web-dashboard-walkthrough)
 4. [CLI Commands Reference (`opentrace`, `opentrace-server`, `make`, `tools/`)](#4-cli-commands-reference)
-5. [Python SDK (`opentrace_llm`) Usage & Functions](#5-python-sdk-opentrace_llm-usage--functions)
+5. [TypeScript / JavaScript (`@garvit-821/opentrace` npm) & Python SDK (`opentrace_llm`)](#5-typescript--javascript-sdk--python-sdk-opentrace-npm--opentrace_llm)
 6. [Standalone Evaluation Libraries (`opentrace_core`, `opentrace_adapters`, `opentrace_evaluators`)](#6-standalone-evaluation-libraries)
    - [Canonical Dataset Cases & Content Hashing](#61-canonical-dataset-cases--content-hashing)
    - [Single-Pass Literal Prompt Rendering](#62-single-pass-literal-prompt-rendering)
@@ -38,7 +39,8 @@ Welcome to the complete user guide for **OpenTrace** — a self-hosted platform 
 | Projects Workspace Web UI & Project Privacy Settings | Ready | `/projects`, `/api/v1/projects` |
 | Content-Addressed Artifact Upload & Streaming Download | Ready | `/api/v1/artifacts` |
 | Docker Compose Stack (`postgres`, `redis`, `api` + built SPA) | Ready (`api` stack) | [`deploy/docker-compose.yml`](../deploy/docker-compose.yml), [`docs/self-hosting.md`](self-hosting.md) |
-| `opentrace` CLI (`init`, `project list/get/create/update`) | Ready | [`packages/sdk/src/opentrace_llm/cli/app.py`](../packages/sdk/src/opentrace_llm/cli/app.py) |
+| `opentrace` CLI (`init`, `project list/get/create/update`) | Ready | [`packages/sdk/src/opentrace_llm/cli/app.py`](../packages/sdk/src/opentrace_llm/cli/app.py), [`@garvit-821/opentrace`](../packages/js/README.md) |
+| TypeScript / Node.js npm package (`@garvit-821/opentrace`) | Ready | [`packages/js/`](../packages/js/README.md) (SDK client, CLI `init`/`health`/`project`/`eval`, `core`, `evaluators`) |
 | `opentrace_llm` Python SDK (`OpenTrace`, `client.projects`) | Ready | [`packages/sdk/src/opentrace_llm/client.py`](../packages/sdk/src/opentrace_llm/client.py) |
 | `opentrace_core` Domain, UUIDv7 IDs, Canonical JSON, Prompts | Ready | [`packages/core/src/opentrace_core/`](../packages/core/src/opentrace_core/) |
 | `opentrace_adapters` Registry, `FakeAdapter`, Contract Kit | Ready | [`packages/adapters/src/opentrace_adapters/`](../packages/adapters/src/opentrace_adapters/) |
@@ -134,6 +136,26 @@ curl -fsS http://127.0.0.1:8000/api/v1/health/ready
 
 ---
 
+### Option C: Client SDK, CLI & Evaluators via npm (`@garvit-821/opentrace`)
+
+If you are consuming OpenTrace from a **Node.js / TypeScript** application or CI pipeline (requires **Node.js `>= 22.12.0`**, zero external runtime dependencies):
+
+```bash
+# Install into your project
+npm install @garvit-821/opentrace
+
+# Or install the `opentrace` CLI globally
+npm install -g @garvit-821/opentrace
+
+# Or invoke the CLI on demand with npx
+npx @garvit-821/opentrace --version
+npx @garvit-821/opentrace eval --list
+```
+
+> **Note:** The `@garvit-821/opentrace` npm package provides the TypeScript client SDK, CLI (`init`, `health`, `project`, `eval`), canonical hashing/prompt renderer, and standalone deterministic evaluators. The backend API server + Postgres/Redis database still runs via Option A or Option B.
+
+---
+
 ## 3. First-Run Setup & Web Dashboard Walkthrough
 
 OpenTrace uses a single-origin web architecture where FastAPI serves both `/api/v1` and the React web application (`apps/web/dist`) with strict CSP and cookie protections.
@@ -176,9 +198,9 @@ Users with write access see the **Create project** panel on the right to create 
 
 ## 4. CLI Commands Reference
 
-OpenTrace provides two Python CLI binaries plus workspace automation tools:
+OpenTrace provides Python and Node CLI binaries plus workspace automation tools:
 
-1. **`opentrace`** — User CLI for generating `.env` secrets and managing workspace resources (`opentrace_llm`).
+1. **`opentrace`** — User CLI for generating `.env` secrets, managing workspace resources, and (in Node.js via `@garvit-821/opentrace`) checking server health or running deterministic evaluators locally (`uv run opentrace` or `npx @garvit-821/opentrace` / global `opentrace`).
 2. **`opentrace-server`** — Server operations CLI for launching the API, inspecting OpenAPI schemas, and managing database migrations (`opentrace_server`).
 
 ![opentrace CLI Quickstart](assets/screenshots/04-cli-workflow.png)
@@ -247,6 +269,33 @@ export OPENTRACE_API_KEY="otk_xxxxxxxx_your_secret_here"
 
 ---
 
+### 4.3A Extra Node CLI Commands (`@garvit-821/opentrace`)
+
+When running via **`npx @garvit-821/opentrace`** (or global `opentrace` installed from npm), two additional commands are available alongside `init` and `project`:
+
+- **`opentrace health [--ready] [--base-url URL] [--json]`** — Probe `/api/v1/health/live` (default) or `/api/v1/health/ready` (`database`, `redis` status).
+- **`opentrace eval`** — Score model output offline without running an API server:
+
+```bash
+# List built-in deterministic evaluators
+npx @garvit-821/opentrace eval --list
+
+# Validate JSON structure
+npx @garvit-821/opentrace eval \
+  --evaluator json_valid \
+  --output '{"answer":"Paris"}' \
+  --config '{"require_type":"object"}'
+
+# Validate against an inline Draft 2020-12 JSON Schema
+npx @garvit-821/opentrace eval \
+  --evaluator json_schema \
+  --output '{"answer":"Paris","confidence":0.95}' \
+  --schema '{"type":"object","properties":{"answer":{"type":"string"},"confidence":{"type":"number"}},"required":["answer"],"additionalProperties":false}' \
+  --json
+```
+
+---
+
 ### 4.4 `opentrace-server` Commands
 
 ```text
@@ -281,26 +330,103 @@ usage: opentrace-server [-h] {api,openapi,migrate} ...
 
 ## 5. TypeScript / JavaScript SDK & Python SDK (`opentrace` npm / `opentrace_llm`)
 
-### 5.0 TypeScript / Node.js (`npm install @garvit-821/opentrace`)
+### 5.0 TypeScript / Node.js via npm (`@garvit-821/opentrace`)
 
-[`packages/js`](../packages/js/README.md) packages the typed OpenTrace API client, Node CLI (`opentrace`), canonical hashing / single-pass prompt utilities (`@garvit-821/opentrace/core`), and all 6 deterministic evaluators (`@garvit-821/opentrace/evaluators`) as a zero-dependency npm package targeting Node.js `>= 22.12.0`.
+Install [`@garvit-821/opentrace`](../packages/js/README.md) (Node.js `>= 22.12.0`, ESM, zero external runtime dependencies):
 
 ```bash
 npm install @garvit-821/opentrace
-npx @garvit-821/opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
+# or pnpm add @garvit-821/opentrace
 ```
 
+#### Subpath Exports
+
+| Import Path | Provided Exports |
+|---|---|
+| `@garvit-821/opentrace` | Complete SDK client, errors, core helpers, and deterministic evaluators |
+| `@garvit-821/opentrace/client` | `OpenTrace`, `HealthClient`, `AuthClient`, `ProjectsClient`, `MembersClient`, `ApiKeysClient`, `ArtifactsClient`, `validateBaseUrl` |
+| `@garvit-821/opentrace/evaluators` | `ExactMatchEvaluator`, `ContainsEvaluator`, `RegexEvaluator`, `JsonValidEvaluator`, `JsonSchemaEvaluator`, `InstructionCheckEvaluator`, `EvaluatorRegistry`, `getEvaluator`, `listEvaluators`, `runEvaluatorContract` |
+| `@garvit-821/opentrace/core` | `canonicalJson`, `contentHash`, `bytesHash`, `caseContentHash`, `datasetContentHash`, `extractVariables`, `renderPrompt`, `renderMessages`, `PromptRenderError`, `redactSecrets`, `redactUrlUserinfo`, `sanitizeErrorMessage` |
+| `@garvit-821/opentrace/errors` | `OpenTraceError`, `OpenTraceConfigError`, `OpenTraceTransportError`, `OpenTraceApiError` |
+
+#### Working with Projects, API Keys, and Artifacts (`@garvit-821/opentrace`)
+
 ```ts
-import { OpenTrace, getEvaluator } from "@garvit-821/opentrace";
+import { OpenTrace, OpenTraceApiError } from "@garvit-821/opentrace";
 
 const client = new OpenTrace({
   baseUrl: process.env.OPENTRACE_BASE_URL ?? "http://localhost:8000",
   apiKey: process.env.OPENTRACE_API_KEY,
+  timeoutMs: 10_000,
+  maxRetries: 3,
 });
-const page = await client.projects.list({ limit: 20 });
+
+try {
+  // Health & projects
+  const readiness = await client.health.ready();
+  console.log("Server status:", readiness.status);
+
+  const created = await client.projects.create({
+    name: "Structured JSON Extraction",
+    slug: "structured-json-extraction",
+    description: "Draft 2020-12 schema conformance suite.",
+    min_slice_sample_count: 30,
+  });
+
+  // Update mutable fields (`null` clears nullable fields; omitted properties stay unchanged)
+  await client.projects.update(created.id, { description: null, min_slice_sample_count: 50 });
+
+  // Upload a dataset JSONL artifact and download it back
+  const artifact = await client.artifacts.upload({
+    data: '{"case_id":"c1"}\n',
+    filename: "cases.jsonl",
+    project_id: created.id,
+    kind: "dataset_upload",
+    media_type: "application/jsonl",
+  });
+  const bytes = await client.artifacts.download(artifact.id);
+  console.log("Uploaded bytes:", bytes.byteLength, "sha256:", artifact.sha256);
+} catch (err) {
+  if (err instanceof OpenTraceApiError) {
+    console.error(`API error ${err.statusCode} [${err.code}]: ${err.apiMessage} (req=${err.requestId})`);
+  }
+  throw err;
+}
 ```
 
-See [`packages/js/README.md`](../packages/js/README.md) for subpath exports (`@garvit-821/opentrace`, `@garvit-821/opentrace/core`, `@garvit-821/opentrace/evaluators`, `@garvit-821/opentrace/client`, `@garvit-821/opentrace/errors`) and packaging instructions.
+#### Running Deterministic Evaluators & Core Helpers in TypeScript/JavaScript
+
+```ts
+import { canonicalJson, caseContentHash, renderMessages } from "@garvit-821/opentrace/core";
+import { getEvaluator, runEvaluatorContract } from "@garvit-821/opentrace/evaluators";
+
+const messages = renderMessages(
+  {
+    messages: [{ role: "system", content: "Respond concisely in {{language}}." }],
+    variables: { language: "English" },
+  },
+  [{ role: "user", content: "Return JSON for capital of France." }],
+  { language: "English" },
+);
+
+const testCase = {
+  case_id: "cap-001",
+  input: {
+    messages,
+    output_schema: { type: "object", properties: { answer: { type: "string" } }, required: ["answer"] },
+  },
+  expected_behavior: "should_answer",
+  language: "en",
+  category: "qa",
+  reference_output: { answer: "Paris" },
+};
+
+console.log("Canonical hash:", caseContentHash(testCase), canonicalJson({ b: 2, a: 1 }));
+
+const response = { status: "succeeded" as const, output_text: '{"answer":"Paris"}' };
+console.log("exact:", getEvaluator("exact").evaluate(testCase, response, {}));
+console.log("instruction_check:", getEvaluator("instruction_check").evaluate(testCase, response, { min_words: 1, must_be_json: true }));
+```
 
 ### Python SDK (`opentrace_llm`) Usage & Functions
 
