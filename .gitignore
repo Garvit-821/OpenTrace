@@ -13,6 +13,7 @@ dist/
 # Web / npm
 node_modules/
 apps/web/dist/
+packages/js/assets/
 apps/web/test-results/
 apps/web/playwright-report/
 *.tsbuildinfo

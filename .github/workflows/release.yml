@@ -1,5 +1,4 @@
-# Builds release artifacts from version tags after every gate passes. It never publishes:
-# publishing packages or images is a separate, manual decision.
+# Builds release artifacts and self-hosted platform bundles from version tags after every gate passes.
 name: release
 
 on:
@@ -16,6 +15,8 @@ jobs:
   build:
     needs: gates
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -24,13 +25,34 @@ jobs:
           node-version: "24"
       - run: corepack enable pnpm && pnpm install --frozen-lockfile
       - run: pnpm -C apps/web build
-      - run: pnpm -C packages/js build
-      - run: mkdir -p dist/npm && cd packages/js && npm pack --pack-destination ../../dist/npm
       - run: uv build --all-packages --out-dir dist/python
+      - run: pnpm -C packages/js build
+      - run: pnpm -C packages/js bundle:assets
+      - run: mkdir -p dist/npm && cd packages/js && npm pack --pack-destination ../../dist/npm
+      - name: Package self-hosted platform bundle and checksums
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          mkdir -p dist/bundle/web-dist dist/bundle/python
+          cp -R apps/web/dist/. dist/bundle/web-dist/
+          cp dist/python/*.whl dist/bundle/python/
+          tar -czf "dist/opentrace-platform-${TAG}.tar.gz" -C dist/bundle web-dist python
+          (cd dist && sha256sum "opentrace-platform-${TAG}.tar.gz" python/*.whl npm/*.tgz > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ github.ref_name }}
           path: |
             dist/python
             dist/npm
+            dist/opentrace-platform-${{ github.ref_name }}.tar.gz
+            dist/SHA256SUMS.txt
             apps/web/dist
+      - name: Create GitHub Release and attach platform assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "dist/opentrace-platform-${TAG}.tar.gz" "dist/SHA256SUMS.txt" dist/npm/*.tgz dist/python/*.whl --clobber
+          else
+            gh release create "${TAG}" "dist/opentrace-platform-${TAG}.tar.gz" "dist/SHA256SUMS.txt" dist/npm/*.tgz dist/python/*.whl --title "OpenTrace ${TAG}" --generate-notes
+          fi

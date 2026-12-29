@@ -1,5 +1,5 @@
-# Publishes @garvit-821/opentrace to both npmjs.org and GitHub Packages on release tags
-# (or manual workflow_dispatch) after every CI gate passes.
+# Publishes @garvit-821/opentrace (with bundled web dashboard & Python wheels) to both
+# npmjs.org and GitHub Packages on release tags (or manual workflow_dispatch) after CI passes.
 name: publish-npm
 
 on:
@@ -25,13 +25,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: astral-sh/setup-uv@v6
+
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
       - run: corepack enable pnpm && pnpm install --frozen-lockfile
+      - run: pnpm -C apps/web build
+      - run: uv build --all-packages --out-dir dist/python
       - run: pnpm -C packages/js check
+      - run: pnpm -C packages/js bundle:assets
 
       - name: Read and verify package version
         id: pkg
