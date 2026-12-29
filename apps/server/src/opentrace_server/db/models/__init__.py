@@ -1,5 +1,6 @@
 """ORM models. Import this package to register every table on Base.metadata."""
 
+from opentrace_server.db.models.evaluations import EvalDataset, EvalModel, EvalRun
 from opentrace_server.db.models.identity import ApiKey, AuditEvent, User, UserSession, Workspace, WorkspaceMember
 from opentrace_server.db.models.projects import Artifact, OutboxEvent, Project, ProjectDeletion
 
@@ -7,6 +8,9 @@ __all__ = [
     "ApiKey",
     "Artifact",
     "AuditEvent",
+    "EvalDataset",
+    "EvalModel",
+    "EvalRun",
     "OutboxEvent",
     "Project",
     "ProjectDeletion",
