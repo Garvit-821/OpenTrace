@@ -3,11 +3,14 @@ import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { ApiClientError, getMe, getSetupStatus } from "./api/client";
 import { ErrorBanner } from "./components/ErrorBanner";
+import { OpenTraceMark } from "./components/Icons";
 import { Layout } from "./components/Layout";
 import { t } from "./i18n";
 import { LoginPage } from "./pages/LoginPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { SetupPage } from "./pages/SetupPage";
+import { WorkspacePage } from "./pages/WorkspacePage";
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -45,8 +48,13 @@ export function AppRoutes() {
   if (setupQuery.isPending || (setupQuery.data?.setup_required === false && meQuery.isPending)) {
     return (
       <main id="main-content" className="auth-shell" tabIndex={-1}>
-        <div className="card" role="status">
-          {t("auth.loading")}
+        <div className="auth-card auth-card-compact" role="status">
+          <div className="auth-loading-row">
+            <span className="auth-mark-badge sm">
+              <OpenTraceMark size={20} />
+            </span>
+            <span>{t("auth.loading")}</span>
+          </div>
         </div>
       </main>
     );
@@ -56,8 +64,15 @@ export function AppRoutes() {
   if (loadError) {
     return (
       <main id="main-content" className="auth-shell" tabIndex={-1}>
-        <div className="card stack">
-          <h1>{t("app.name")}</h1>
+        <div className="auth-card auth-card-body stack">
+          <div className="auth-head">
+            <span className="auth-mark-badge">
+              <OpenTraceMark size={28} />
+            </span>
+            <div className="auth-title-block">
+              <h1>{t("app.name")}</h1>
+            </div>
+          </div>
           <ErrorBanner error={loadError} fallbackKey="auth.sessionError" />
           <div>
             <button
@@ -106,6 +121,8 @@ export function AppRoutes() {
     <Layout session={session}>
       <Routes>
         <Route path="/projects" element={<ProjectsPage session={session} />} />
+        <Route path="/workspace" element={<WorkspacePage session={session} />} />
+        <Route path="/settings" element={<SettingsPage session={session} />} />
         <Route path="*" element={<Navigate to="/projects" replace />} />
       </Routes>
     </Layout>

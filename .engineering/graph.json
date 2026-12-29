@@ -2419,8 +2419,8 @@
         "uv run pytest apps/server/tests/test_web_static.py -q"
       ],
       "evidence": ".engineering/evidence/M1-09.json",
-      "fingerprint": "sha256:e721afe90b65b11388e1e974e26bde8203ae2b9c2f04b3387a63d7f672af54ad",
-      "tested_revision": "5e67fb8",
+      "fingerprint": "sha256:13f9b4a385af42c90ba27d1c644cb0366abb49cec765faee087e099f79c1176c",
+      "tested_revision": "e744400",
       "review": {
         "status": "none",
         "findings": []

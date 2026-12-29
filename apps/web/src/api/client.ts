@@ -6,7 +6,19 @@ export type SetupStatus = components["schemas"]["SetupStatus"];
 export type SessionOut = components["schemas"]["SessionOut"];
 export type ProjectOut = components["schemas"]["ProjectOut"];
 export type ProjectPage = components["schemas"]["Page_ProjectOut_"];
+export type ProjectUpdate = components["schemas"]["ProjectUpdate"];
+export type MemberOut = components["schemas"]["MemberOut"];
+export type MemberCreate = components["schemas"]["MemberCreate"];
+export type MemberUpdate = components["schemas"]["MemberUpdate"];
+export type ApiKeyOut = components["schemas"]["ApiKeyOut"];
+export type ApiKeyCreated = components["schemas"]["ApiKeyCreated"];
+export type ApiKeyCreate = components["schemas"]["ApiKeyCreate"];
 export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
+
+export interface HealthReady {
+  status: string;
+  checks?: Record<string, string>;
+}
 
 export interface ValidationProblem {
   loc: string[];
@@ -152,4 +164,68 @@ export async function createProject(body: components["schemas"]["ProjectCreate"]
   const { data, error, response } = await api.POST("/api/v1/projects", { body });
   if (error || !data) throw toApiError(response.status, error);
   return data;
+}
+
+export async function updateProject(projectId: string, body: ProjectUpdate): Promise<ProjectOut> {
+  const { data, error, response } = await api.PATCH("/api/v1/projects/{project_id}", {
+    params: { path: { project_id: projectId } },
+    body,
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function listMembers(): Promise<MemberOut[]> {
+  const { data, error, response } = await api.GET("/api/v1/members");
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function createMember(body: MemberCreate): Promise<MemberOut> {
+  const { data, error, response } = await api.POST("/api/v1/members", { body });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function updateMember(userId: string, body: MemberUpdate): Promise<MemberOut> {
+  const { data, error, response } = await api.PATCH("/api/v1/members/{user_id}", {
+    params: { path: { user_id: userId } },
+    body,
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function listApiKeys(): Promise<ApiKeyOut[]> {
+  const { data, error, response } = await api.GET("/api/v1/api-keys");
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function createApiKey(body: ApiKeyCreate): Promise<ApiKeyCreated> {
+  const { data, error, response } = await api.POST("/api/v1/api-keys", { body });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function revokeApiKey(keyId: string): Promise<ApiKeyOut> {
+  const { data, error, response } = await api.POST("/api/v1/api-keys/{key_id}:revoke", {
+    params: { path: { key_id: keyId } },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function rotateApiKey(keyId: string): Promise<ApiKeyCreated> {
+  const { data, error, response } = await api.POST("/api/v1/api-keys/{key_id}:rotate", {
+    params: { path: { key_id: keyId } },
+  });
+  if (error || !data) throw toApiError(response.status, error);
+  return data;
+}
+
+export async function getHealthReady(): Promise<HealthReady> {
+  const { data, error, response } = await api.GET("/api/v1/health/ready");
+  if (error || !data) throw toApiError(response.status, error);
+  return data as HealthReady;
 }

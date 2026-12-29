@@ -3,6 +3,8 @@ import { type FormEvent, useEffect, useId, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { loginUser } from "../api/client";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { IconInput, SecretInput } from "../components/FormFields";
+import { LockIcon, MailIcon, OpenTraceMark } from "../components/Icons";
 import { t } from "../i18n";
 
 function safeRedirectTarget(state: unknown): string {
@@ -56,43 +58,59 @@ export function LoginPage() {
 
   return (
     <main id="main-content" className="auth-shell" tabIndex={-1}>
-      <section className="card stack">
-        <div>
-          <h1>{t("login.title")}</h1>
-          <p className="muted">{t("login.subtitle")}</p>
+      <section className="auth-card">
+        <div className="auth-accent" aria-hidden="true" />
+        <div className="auth-card-body stack">
+          <div className="auth-head">
+            <div className="auth-mark-badge">
+              <OpenTraceMark size={28} />
+            </div>
+            <div className="auth-title-block">
+              <h1>{t("login.title")}</h1>
+              <p className="muted">{t("login.subtitle")}</p>
+            </div>
+          </div>
+
+          <ErrorBanner error={mutation.error} />
+
+          <form className="auth-form" onSubmit={onSubmit}>
+            <div className="field">
+              <label htmlFor={idEmail}>{t("login.email")}</label>
+              <IconInput
+                id={idEmail}
+                icon={<MailIcon size={16} />}
+                type="email"
+                placeholder={t("login.emailPlaceholder")}
+                required
+                autoComplete="email"
+                disabled={mutation.isPending}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor={idPassword}>{t("login.password")}</label>
+              <SecretInput
+                id={idPassword}
+                icon={<LockIcon size={16} />}
+                showLabel={t("setup.showPassword")}
+                hideLabel={t("setup.hidePassword")}
+                required
+                autoComplete="current-password"
+                disabled={mutation.isPending}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={mutation.isPending}>
+              {mutation.isPending ? t("login.submitting") : t("login.submit")}
+            </button>
+          </form>
+
+          <p className="auth-footnote">{t("auth.securityNote")}</p>
         </div>
-
-        <ErrorBanner error={mutation.error} />
-
-        <form className="stack" onSubmit={onSubmit}>
-          <div className="field">
-            <label htmlFor={idEmail}>{t("login.email")}</label>
-            <input
-              id={idEmail}
-              type="email"
-              required
-              autoComplete="email"
-              disabled={mutation.isPending}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={idPassword}>{t("login.password")}</label>
-            <input
-              id={idPassword}
-              type="password"
-              required
-              autoComplete="current-password"
-              disabled={mutation.isPending}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="btn btn-primary" disabled={mutation.isPending}>
-            {mutation.isPending ? t("login.submitting") : t("login.submit")}
-          </button>
-        </form>
       </section>
     </main>
   );

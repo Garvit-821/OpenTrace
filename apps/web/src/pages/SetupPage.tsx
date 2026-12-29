@@ -3,6 +3,16 @@ import { type FormEvent, useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiClientError, type SetupStatus, setupOwner } from "../api/client";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { IconInput, SecretInput } from "../components/FormFields";
+import {
+  CheckIcon,
+  KeyIcon,
+  LockIcon,
+  MailIcon,
+  OpenTraceMark,
+  UserIcon,
+  WorkspaceIcon,
+} from "../components/Icons";
 import { t } from "../i18n";
 
 interface SetupPageProps {
@@ -66,112 +76,137 @@ export function SetupPage({ status }: SetupPageProps) {
 
   return (
     <main id="main-content" className="auth-shell" tabIndex={-1}>
-      <section className="card stack">
-        <div>
-          <h1>{t("setup.title")}</h1>
-          <p className="muted">{t("setup.subtitle")}</p>
-        </div>
-
-        {!status.setup_enabled ? (
-          <div className="alert alert-warn" role="status">
-            {t("setup.disabledBanner")}
+      <section className="auth-card">
+        <div className="auth-accent" aria-hidden="true" />
+        <div className="auth-card-body stack">
+          <div className="auth-head">
+            <div className="auth-mark-badge">
+              <OpenTraceMark size={28} />
+            </div>
+            <div className="auth-title-block">
+              <h1>{t("setup.title")}</h1>
+              <p className="muted">{t("setup.subtitle")}</p>
+            </div>
           </div>
-        ) : null}
 
-        <ErrorBanner error={validationError ?? mutation.error} />
-        {alreadyCompleted ? (
-          <div>
+          {!status.setup_enabled ? (
+            <div className="alert alert-warn" role="status">
+              {t("setup.disabledBanner")}
+            </div>
+          ) : null}
+
+          <ErrorBanner error={validationError ?? mutation.error} />
+          {alreadyCompleted ? (
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  queryClient.setQueryData(["setup", "status"], {
+                    setup_required: false,
+                    setup_enabled: status.setup_enabled,
+                  });
+                  void queryClient.invalidateQueries({ queryKey: ["setup", "status"] });
+                  navigate("/login", { replace: true });
+                }}
+              >
+                {t("setup.goToLogin")}
+              </button>
+            </div>
+          ) : null}
+
+          <form className="auth-form" onSubmit={onSubmit}>
+            <div className="field">
+              <label htmlFor={idToken}>{t("setup.bootstrapToken")}</label>
+              <SecretInput
+                id={idToken}
+                icon={<KeyIcon size={16} />}
+                showLabel={t("setup.showToken")}
+                hideLabel={t("setup.hideToken")}
+                required
+                disabled={!status.setup_enabled || mutation.isPending}
+                value={bootstrapToken}
+                onChange={(e) => setBootstrapToken(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor={idEmail}>{t("setup.email")}</label>
+              <IconInput
+                id={idEmail}
+                icon={<MailIcon size={16} />}
+                type="email"
+                placeholder={t("setup.emailPlaceholder")}
+                required
+                autoComplete="email"
+                disabled={!status.setup_enabled || mutation.isPending}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor={idName}>{t("setup.displayName")}</label>
+              <IconInput
+                id={idName}
+                icon={<UserIcon size={16} />}
+                type="text"
+                placeholder={t("setup.displayNamePlaceholder")}
+                autoComplete="name"
+                disabled={!status.setup_enabled || mutation.isPending}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor={idPassword}>{t("setup.password")}</label>
+              <SecretInput
+                id={idPassword}
+                icon={<LockIcon size={16} />}
+                showLabel={t("setup.showPassword")}
+                hideLabel={t("setup.hidePassword")}
+                required
+                minLength={12}
+                aria-describedby={idPasswordHint}
+                autoComplete="new-password"
+                disabled={!status.setup_enabled || mutation.isPending}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <span id={idPasswordHint} className="field-hint">
+                {t("setup.passwordHint")}
+              </span>
+            </div>
+
+            <div className="field">
+              <label htmlFor={idWorkspace}>{t("setup.workspaceName")}</label>
+              <IconInput
+                id={idWorkspace}
+                icon={<WorkspaceIcon size={16} />}
+                type="text"
+                required
+                disabled={!status.setup_enabled || mutation.isPending}
+                value={workspaceName}
+                onChange={(e) => {
+                  setValidationError(null);
+                  setWorkspaceName(e.target.value);
+                }}
+              />
+            </div>
+
             <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                queryClient.setQueryData(["setup", "status"], {
-                  setup_required: false,
-                  setup_enabled: status.setup_enabled,
-                });
-                void queryClient.invalidateQueries({ queryKey: ["setup", "status"] });
-                navigate("/login", { replace: true });
-              }}
+              type="submit"
+              className="btn btn-primary btn-full"
+              disabled={!status.setup_enabled || mutation.isPending}
             >
-              {t("setup.goToLogin")}
+              <CheckIcon size={16} />
+              <span>{mutation.isPending ? t("setup.submitting") : t("setup.submit")}</span>
             </button>
-          </div>
-        ) : null}
+          </form>
 
-        <form className="stack" onSubmit={onSubmit}>
-          <div className="field">
-            <label htmlFor={idToken}>{t("setup.bootstrapToken")}</label>
-            <input
-              id={idToken}
-              type="password"
-              required
-              disabled={!status.setup_enabled || mutation.isPending}
-              value={bootstrapToken}
-              onChange={(e) => setBootstrapToken(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={idEmail}>{t("setup.email")}</label>
-            <input
-              id={idEmail}
-              type="email"
-              required
-              autoComplete="email"
-              disabled={!status.setup_enabled || mutation.isPending}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={idName}>{t("setup.displayName")}</label>
-            <input
-              id={idName}
-              type="text"
-              autoComplete="name"
-              disabled={!status.setup_enabled || mutation.isPending}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={idPassword}>{t("setup.password")}</label>
-            <input
-              id={idPassword}
-              type="password"
-              required
-              minLength={12}
-              aria-describedby={idPasswordHint}
-              autoComplete="new-password"
-              disabled={!status.setup_enabled || mutation.isPending}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <span id={idPasswordHint} className="muted">
-              {t("setup.passwordHint")}
-            </span>
-          </div>
-          <div className="field">
-            <label htmlFor={idWorkspace}>{t("setup.workspaceName")}</label>
-            <input
-              id={idWorkspace}
-              type="text"
-              required
-              disabled={!status.setup_enabled || mutation.isPending}
-              value={workspaceName}
-              onChange={(e) => {
-                setValidationError(null);
-                setWorkspaceName(e.target.value);
-              }}
-            />
-          </div>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={!status.setup_enabled || mutation.isPending}
-          >
-            {mutation.isPending ? t("setup.submitting") : t("setup.submit")}
-          </button>
-        </form>
+          <p className="auth-footnote">{t("auth.securityNote")}</p>
+        </div>
       </section>
     </main>
   );

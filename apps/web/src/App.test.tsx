@@ -1,9 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, vi } from "vitest";
 import { AppRoutes, createQueryClient } from "./App";
-import type { ProjectOut, SessionOut } from "./api/client";
+import type { ApiKeyOut, MemberOut, ProjectOut, SessionOut } from "./api/client";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -64,6 +64,7 @@ let mockCookie = "";
 
 afterEach(() => {
   mockCookie = "";
+  document.documentElement.dataset.theme = "light";
   vi.restoreAllMocks();
 });
 
@@ -75,9 +76,10 @@ test("shows disabled setup notice when bootstrap token is unconfigured", async (
   expect(await screen.findByRole("heading", { name: "Initial workspace setup" })).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("OPENTRACE_BOOTSTRAP_TOKEN");
   expect(screen.getByRole("button", { name: "Create owner & workspace" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Show bootstrap token" })).toBeDisabled();
 });
 
-test("first-run setup creates owner and transitions to empty projects page", async () => {
+test("first-run setup toggles secret visibility, creates owner, and transitions to empty projects page", async () => {
   const session = makeSession();
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const req = input instanceof Request ? input : new Request(String(input), init);
@@ -100,16 +102,28 @@ test("first-run setup creates owner and transitions to empty projects page", asy
   renderApp();
   await screen.findByRole("heading", { name: "Initial workspace setup" });
 
-  fireEvent.change(screen.getByLabelText("Bootstrap token"), { target: { value: "secret-boot" } });
+  const tokenInput = screen.getByLabelText("Bootstrap token");
+  expect(tokenInput).toHaveAttribute("type", "password");
+  fireEvent.click(screen.getByRole("button", { name: "Show bootstrap token" }));
+  expect(tokenInput).toHaveAttribute("type", "text");
+  fireEvent.click(screen.getByRole("button", { name: "Hide bootstrap token" }));
+  expect(tokenInput).toHaveAttribute("type", "password");
+
+  const passwordInput = screen.getByLabelText("Password");
+  expect(passwordInput).toHaveAttribute("type", "password");
+  fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+  expect(passwordInput).toHaveAttribute("type", "text");
+
+  fireEvent.change(tokenInput, { target: { value: "secret-boot" } });
   fireEvent.change(screen.getByLabelText("Owner email"), { target: { value: "owner@example.com" } });
-  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct horse battery" } });
+  fireEvent.change(passwordInput, { target: { value: "correct horse battery" } });
   fireEvent.click(screen.getByRole("button", { name: "Create owner & workspace" }));
 
   expect(await screen.findByRole("heading", { name: "No projects yet" })).toBeInTheDocument();
   expect(fetchSpy).toHaveBeenCalled();
 });
 
-test("login sends CSRF, creates project, handles error/retry, and logs out", async () => {
+test("login sends CSRF, creates & edits project, handles error/retry, and logs out", async () => {
   const session = makeSession();
   let loggedIn = false;
   let failProjectsOnce = true;
@@ -155,6 +169,15 @@ test("login sends CSRF, creates project, handles error/retry, and logs out", asy
       projects.push(created);
       return jsonResponse(201, created);
     }
+    if (url.pathname === "/api/v1/projects/019a0000-0000-7000-8000-000000000010" && req.method === "PATCH") {
+      const updated = makeProject({
+        name: "My Eval Updated",
+        slug: "my-eval",
+        content_capture_enabled: true,
+      });
+      projects[0] = updated;
+      return jsonResponse(200, updated);
+    }
     return jsonResponse(404, { error: { code: "not_found", message: "not found" } });
   });
 
@@ -172,11 +195,27 @@ test("login sends CSRF, creates project, handles error/retry, and logs out", asy
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("heading", { name: "No projects yet" })).toBeInTheDocument();
 
-  // Create a project and see it appear with count badge.
-  fireEvent.change(screen.getByLabelText("Project name"), { target: { value: "My Eval" } });
-  fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+  // Open Create project dialog, create project, and verify list count badge.
+  const openCreateBtn = screen.getAllByRole("button", { name: "Create project" })[0];
+  expect(openCreateBtn).toBeDefined();
+  if (openCreateBtn) fireEvent.click(openCreateBtn);
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Project name"), { target: { value: "My Eval" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Create project" }));
+
   expect(await screen.findByText("My Eval")).toBeInTheDocument();
   expect(screen.getByText("1 project")).toBeInTheDocument();
+
+  // Contextual action menu -> Edit settings updates project via PATCH.
+  fireEvent.click(screen.getByRole("button", { name: "Actions for My Eval" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit settings" }));
+  const editDialog = await screen.findByRole("dialog");
+  fireEvent.change(within(editDialog).getByLabelText("Project name"), {
+    target: { value: "My Eval Updated" },
+  });
+  fireEvent.click(within(editDialog).getByRole("button", { name: "Save changes" }));
+  expect(await screen.findByText("My Eval Updated")).toBeInTheDocument();
+  expect(screen.getByText("Capture enabled")).toBeInTheDocument();
 
   // Logout sends CSRF header and redirects back to login.
   fireEvent.click(screen.getByRole("button", { name: "Log out" }));
@@ -186,7 +225,7 @@ test("login sends CSRF, creates project, handles error/retry, and logs out", asy
   expect(csrfHeaders).toContain("csrf-token-123");
 });
 
-test("viewer role hides project creation form and paginates with page-2 error recovery", async () => {
+test("viewer role hides project creation action and paginates with page-2 error recovery", async () => {
   const viewerSession = makeSession("viewer", ["read"]);
   const p1 = makeProject({
     id: "019a0000-0000-7000-8000-000000000011",
@@ -229,6 +268,7 @@ test("viewer role hides project creation form and paginates with page-2 error re
   const rtlItem = await screen.findByText("مشروع التقييم");
   expect(rtlItem).toHaveAttribute("dir", "auto");
   expect(screen.getByText("1 project loaded (more available)")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Create project" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Create project" })).not.toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "Primary navigation" })).toBeInTheDocument();
 
@@ -292,11 +332,15 @@ test("displays 422 validation details and clears cached project list on 401 logo
   renderApp(["/projects"]);
   expect(await screen.findByText("Tenant A Secret")).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText("Project name"), { target: { value: "Bad Slug" } });
   fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Project name"), { target: { value: "Bad Slug" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Create project" }));
+
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("slug: Invalid slug format");
   expect(alert).toHaveTextContent("Request ID: req_422");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
   // Even if logout returns 401, user returns to login and cached Tenant A items do not leak to User B.
   fireEvent.click(screen.getByRole("button", { name: "Log out" }));
@@ -370,4 +414,76 @@ test("setup 409 offers recovery to login and login preserves deep link while blo
   await waitFor(() => {
     expect(screen.getByTestId("location-echo")).toHaveTextContent("/projects");
   });
+});
+
+test("navigates sidebar workspace and settings views and toggles theme", async () => {
+  const session = makeSession("owner");
+  const members: MemberOut[] = [
+    {
+      user_id: "019a0000-0000-7000-8000-000000000001",
+      email: "owner@example.com",
+      display_name: "Garvit Prakash",
+      role: "owner",
+      is_active: true,
+    },
+  ];
+  const keys: ApiKeyOut[] = [
+    {
+      id: "019a0000-0000-7000-8000-000000000020",
+      name: "ci-eval-gate",
+      key_prefix: "otk_test12",
+      scopes: ["read", "write"],
+      project_id: null,
+      created_at: "2026-12-20T00:00:00Z",
+      last_used_at: null,
+      expires_at: null,
+      revoked_at: null,
+      rotated_from_id: null,
+    },
+  ];
+
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const req = input instanceof Request ? input : new Request(String(input), init);
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/api/v1/setup/status") {
+      return jsonResponse(200, { setup_required: false, setup_enabled: true });
+    }
+    if (url.pathname === "/api/v1/auth/me") {
+      return jsonResponse(200, session);
+    }
+    if (url.pathname === "/api/v1/projects") {
+      return jsonResponse(200, { items: [], next_cursor: null });
+    }
+    if (url.pathname === "/api/v1/members") {
+      return jsonResponse(200, members);
+    }
+    if (url.pathname === "/api/v1/health/ready") {
+      return jsonResponse(200, { status: "ok", checks: { postgres: "ok", redis: "ok" } });
+    }
+    if (url.pathname === "/api/v1/api-keys") {
+      return jsonResponse(200, keys);
+    }
+    return jsonResponse(404, { error: { code: "not_found", message: "not found" } });
+  });
+
+  renderApp(["/projects"]);
+  await screen.findByRole("heading", { name: "Projects" });
+
+  // Theme switch toggles light -> dark cleanly
+  const themeBtn = screen.getByRole("button", { name: "Toggle color theme" });
+  expect(themeBtn).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(themeBtn);
+  expect(themeBtn).toHaveAttribute("aria-pressed", "true");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+
+  // Workspace view renders real member list
+  fireEvent.click(screen.getByRole("link", { name: "Workspace" }));
+  expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+  expect(await screen.findAllByText("Garvit Prakash")).not.toHaveLength(0);
+
+  // Settings view renders live readiness checks and API keys
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+  expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+  expect(await screen.findByText("ci-eval-gate")).toBeInTheDocument();
+  expect(screen.getByText("postgres: ok")).toBeInTheDocument();
 });
