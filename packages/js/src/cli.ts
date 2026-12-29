@@ -287,8 +287,8 @@ export async function runCli(argv: readonly string[], io: CliIo = {}): Promise<n
           log: (msg) => stdout(msg),
         });
         stdout(`OpenTrace dashboard ready at ${started.url}`);
-        if (started.configCreated) {
-          stdout(`First-run config created at ${started.configPath}`);
+        if (started.setupRequired) {
+          stdout(`Config file: ${started.configPath}`);
           stdout(`One-time bootstrap token: ${started.bootstrapToken}`);
         }
         return 0;
@@ -433,12 +433,14 @@ export async function runCli(argv: readonly string[], io: CliIo = {}): Promise<n
         return 0;
       }
       const asJson = Boolean(parsed.values.json || wantJsonGlobal);
+      const hasExplicitPort = rest.some((arg) => arg === "--port" || arg.startsWith("--port="));
       const port = parseIntRange(parsed.values.port ?? String(DEFAULT_API_PORT), "--port", 1, 65535);
       const started = await startPlatform({
         paths: platformPaths,
         version: PKG_VERSION,
         host: parsed.values.host ?? DEFAULT_API_HOST,
         port,
+        explicitPort: hasExplicitPort,
         open: !parsed.values["no-open"],
         skipServices: Boolean(parsed.values["skip-services"]),
         log: asJson ? undefined : (msg) => stdout(msg),
@@ -448,8 +450,8 @@ export async function runCli(argv: readonly string[], io: CliIo = {}): Promise<n
           ? `OpenTrace is already running at ${started.url}`
           : `OpenTrace dashboard ready at ${started.url}`,
       ];
-      if (started.configCreated) {
-        lines.push(`Config created at ${started.configPath}`);
+      if (started.setupRequired) {
+        lines.push(`Config file: ${started.configPath}`);
         lines.push(`One-time bootstrap token: ${started.bootstrapToken}`);
       }
       emit(started, lines.join("\n"), asJson, stdout);

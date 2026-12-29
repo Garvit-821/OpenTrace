@@ -1,7 +1,7 @@
 /** Manages local PostgreSQL, Redis, migrations, FastAPI server, and browser launch. */
 
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, openSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { Socket } from "node:net";
 import { join } from "node:path";
 import {
@@ -214,6 +214,7 @@ export interface StartPlatformOptions {
   version: string;
   host?: string;
   port?: number;
+  explicitPort?: boolean;
   open?: boolean;
   skipServices?: boolean;
   log?: (msg: string) => void;
@@ -223,9 +224,30 @@ export interface StartPlatformResult {
   url: string;
   alreadyRunning: boolean;
   configCreated: boolean;
+  setupRequired: boolean;
   bootstrapToken: string;
   configPath: string;
   state: PlatformState;
+}
+
+async function findFreePort(startPort: number, host: string): Promise<number> {
+  for (let candidate = startPort; candidate < startPort + 50; candidate += 1) {
+    if (!(await isTcpReachable(candidate, host))) {
+      return candidate;
+    }
+  }
+  throw new Error(`Could not find an available TCP port near ${startPort} on ${host}.`);
+}
+
+async function querySetupRequired(url: string): Promise<boolean> {
+  try {
+    const resp = await fetch(`${url}/api/v1/setup/status`, { signal: AbortSignal.timeout(2000) });
+    if (!resp.ok) return false;
+    const body = (await resp.json()) as { setup_required?: unknown; setup_enabled?: unknown };
+    return body.setup_required === true && body.setup_enabled === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function startPlatform(options: StartPlatformOptions): Promise<StartPlatformResult> {
@@ -235,13 +257,13 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
     ...(options.host ? { apiHost: options.host } : {}),
     ...(options.port ? { apiPort: options.port } : {}),
   });
-  const url = `http://${config.apiHost}:${config.apiPort}`;
 
   const existing = readPlatformState(options.paths);
   if (existing && isPidAlive(existing.apiPid)) {
     try {
       const resp = await fetch(`${existing.url}/api/v1/health/ready`, { signal: AbortSignal.timeout(2000) });
       if (resp.ok) {
+        const setupRequired = await querySetupRequired(existing.url);
         if (options.open !== false) {
           openBrowser(existing.url);
         }
@@ -249,6 +271,7 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
           url: existing.url,
           alreadyRunning: true,
           configCreated: false,
+          setupRequired,
           bootstrapToken: config.bootstrapToken,
           configPath: options.paths.configPath,
           state: existing,
@@ -258,6 +281,23 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
       // Stale or unhealthy; proceed to restart cleanly.
     }
   }
+
+  let apiPort = config.apiPort;
+  if (await isTcpReachable(apiPort, config.apiHost)) {
+    if (options.explicitPort) {
+      throw new Error(
+        `Port ${apiPort} on ${config.apiHost} is already in use by another process. Stop that process or omit --port to pick a free port automatically.`,
+      );
+    }
+    apiPort = await findFreePort(apiPort + 1, config.apiHost);
+    log(`Port ${config.apiPort} is busy; using free port ${apiPort} instead.`);
+  }
+  const activeConfig: PlatformConfig = {
+    ...config,
+    apiPort,
+    baseUrl: `http://${config.apiHost}:${apiPort}`,
+  };
+  const url = activeConfig.baseUrl;
 
   const runtime = await ensureRuntimeAssets({
     paths: options.paths,
@@ -271,11 +311,11 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
   let pgManaged = false;
   let redisPid: number | null = null;
   if (!options.skipServices) {
-    pgManaged = await ensurePostgresRunning(options.paths, config, log);
-    redisPid = await ensureRedisRunning(options.paths, config, log);
+    pgManaged = await ensurePostgresRunning(options.paths, activeConfig, log);
+    redisPid = await ensureRedisRunning(options.paths, activeConfig, log);
   }
 
-  const env = buildServiceEnv(config, runtime.webDistDir);
+  const env = buildServiceEnv(activeConfig, runtime.webDistDir);
   log("Running database migrations…");
   execFileSync(runtime.serverBin, ["migrate", "upgrade", "head"], {
     env,
@@ -286,22 +326,28 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
   const serverLogFd = openSync(options.paths.serverLogPath, "a");
   const serverChild = spawn(
     runtime.serverBin,
-    ["api", "--host", config.apiHost, "--port", String(config.apiPort)],
+    ["api", "--host", activeConfig.apiHost, "--port", String(activeConfig.apiPort)],
     {
       env,
       detached: true,
       stdio: ["ignore", serverLogFd, serverLogFd],
     },
   );
+  let childExited = false;
+  let exitCode: number | null = null;
+  serverChild.once("exit", (code) => {
+    childExited = true;
+    exitCode = code;
+  });
   serverChild.unref();
 
   const state: PlatformState = {
     version: options.version,
     url,
-    apiHost: config.apiHost,
-    apiPort: config.apiPort,
-    pgPort: config.pgPort,
-    redisPort: config.redisPort,
+    apiHost: activeConfig.apiHost,
+    apiPort: activeConfig.apiPort,
+    pgPort: activeConfig.pgPort,
+    redisPort: activeConfig.redisPort,
     apiPid: serverChild.pid ?? null,
     pgManaged,
     redisPid,
@@ -313,28 +359,37 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
   const deadline = Date.now() + 20_000;
   let ready = false;
   while (Date.now() < deadline) {
+    if (childExited || !isPidAlive(serverChild.pid)) {
+      break;
+    }
     try {
       const resp = await fetch(`${url}/api/v1/health/ready`, { signal: AbortSignal.timeout(1500) });
-      if (resp.ok) {
+      if (resp.ok && !childExited) {
         ready = true;
         break;
       }
     } catch {
       // Wait for server boot.
     }
-    if (!isPidAlive(serverChild.pid)) {
-      break;
-    }
     await sleep(250);
   }
 
   if (!ready) {
     await stopPlatform({ paths: options.paths });
+    let tail = "";
+    try {
+      const raw = readFileSync(options.paths.serverLogPath, "utf8");
+      const lastLines = raw.trim().split(/\r?\n/).slice(-10).join("\n");
+      if (lastLines) tail = `\nRecent server log:\n${lastLines}`;
+    } catch {
+      // ignore missing log
+    }
     throw new Error(
-      `OpenTrace did not become ready at ${url}. Inspect ${options.paths.serverLogPath} for details.`,
+      `OpenTrace did not become ready at ${url}${exitCode !== null ? ` (exit code ${exitCode})` : ""}. Inspect ${options.paths.serverLogPath} for details.${tail}`,
     );
   }
 
+  const setupRequired = await querySetupRequired(url);
   if (options.open !== false) {
     openBrowser(url);
   }
@@ -343,7 +398,8 @@ export async function startPlatform(options: StartPlatformOptions): Promise<Star
     url,
     alreadyRunning: false,
     configCreated: created,
-    bootstrapToken: config.bootstrapToken,
+    setupRequired,
+    bootstrapToken: activeConfig.bootstrapToken,
     configPath: options.paths.configPath,
     state,
   };
