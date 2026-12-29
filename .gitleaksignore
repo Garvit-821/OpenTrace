@@ -1,0 +1,14 @@
+# Historical false-positive generic-api-key findings flagged across full git history by gitleaks v8.24.3.
+# All entries are synthetic test strings or plain documentation prose (no real credentials).
+
+# M2-03 evidence prose ("NUL/surrogate keys, recursion//depth limits...")
+9012aa6a657ea470eb3d3a23e573025af897f1ba:.engineering/evidence/M2-03.json:generic-api-key:41
+
+# Synthetic test fixture key ("otk_abcd1234_" + "z" * 40) in SDK unit tests
+394981a127b2c9b489755ab725d7021e4f0d543d:packages/sdk/tests/test_client.py:generic-api-key:44
+
+# Synthetic leaked-token redaction assertion in adapter tests
+883b96ed7872b463a3d3a23e573025af897f16fad992814403:packages/adapters/tests/test_adapters.py:generic-api-key:344
+
+# Synthetic error payload redaction fixture in server error tests
+0521c3d4bc2cdaa1b617793031e95575c4236edd:apps/server/tests/test_errors.py:generic-api-key:65
