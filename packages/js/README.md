@@ -1,4 +1,4 @@
-# opentrace (npm)
+# @garvit-821/opentrace (npm)
 
 TypeScript SDK, `opentrace` CLI, core canonical utilities, and standalone deterministic evaluators for [OpenTrace](https://github.com/Garvit-821/OpenTrace) — self-hosted LLM evaluation and observability.
 
@@ -7,13 +7,13 @@ Zero external runtime dependencies. Requires Node.js `>= 22.12.0`.
 ## Installation
 
 ```bash
-npm install opentrace
+npm install @garvit-821/opentrace
 ```
 
 Or run CLI commands without installing globally via `npx`:
 
 ```bash
-npx opentrace --help
+npx @garvit-821/opentrace --help
 ```
 
 ## Quickstart
@@ -21,7 +21,7 @@ npx opentrace --help
 ### 1. TypeScript / JavaScript API Client
 
 ```ts
-import { OpenTrace, OpenTraceApiError } from "opentrace";
+import { OpenTrace, OpenTraceApiError } from "@garvit-821/opentrace";
 
 const client = new OpenTrace({
   baseUrl: process.env.OPENTRACE_BASE_URL ?? "http://localhost:8000",
@@ -53,7 +53,7 @@ Sub-clients included:
 ### 2. Standalone Deterministic Evaluators (No Server Needed)
 
 ```ts
-import { getEvaluator, listEvaluators, type CanonicalCase } from "opentrace/evaluators";
+import { getEvaluator, listEvaluators, type CanonicalCase } from "@garvit-821/opentrace/evaluators";
 
 console.log(listEvaluators().map((e) => e.name));
 // ['contains', 'exact', 'instruction_check', 'json_schema', 'json_valid', 'regex']
@@ -85,7 +85,7 @@ console.log(getEvaluator("instruction_check").evaluate(testCase, resp, { must_be
 ### 3. Single-Pass Prompts & Canonical Hashing (`opentrace/core`)
 
 ```ts
-import { canonicalJson, caseContentHash, renderMessages } from "opentrace/core";
+import { canonicalJson, caseContentHash, renderMessages } from "@garvit-821/opentrace/core";
 
 const messages = renderMessages(
   {
@@ -103,17 +103,17 @@ console.log(canonicalJson({ b: 2, a: 1 })); // '{"a":1,"b":2}'
 
 ```bash
 # Write a local .env (0600 permissions) with fresh secrets
-npx opentrace init --path .env --base-url http://localhost:8000
+npx @garvit-821/opentrace init --path .env --base-url http://localhost:8000
 
 # Run a deterministic check locally from the terminal
-npx opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
+npx @garvit-821/opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
 
 # Manage projects against an OpenTrace server
 export OPENTRACE_BASE_URL="http://localhost:8000"
 export OPENTRACE_API_KEY="otk_..."
-npx opentrace health --ready
-npx opentrace project list --json
-npx opentrace project create --name "Safety Bench" --slug safety-bench
+npx @garvit-821/opentrace health --ready
+npx @garvit-821/opentrace project list --json
+npx @garvit-821/opentrace project create --name "Safety Bench" --slug safety-bench
 ```
 
 ## License

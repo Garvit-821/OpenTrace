@@ -2005,8 +2005,8 @@
         "review"
       ],
       "evidence": ".engineering/evidence/M0-09.json",
-      "fingerprint": "sha256:0cf1b0411a6514c2a31d58edfb4c7e9cda72e35423ebf985331ae5a3bf9681a0",
-      "tested_revision": "2d4200b",
+      "fingerprint": "sha256:14baeeb9604cebc63c4b5b7a392706a6245836c85c5acac622246ab0ec7d26a9",
+      "tested_revision": "6464ab8",
       "review": {
         "status": "none",
         "findings": []

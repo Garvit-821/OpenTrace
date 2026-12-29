@@ -281,17 +281,17 @@ usage: opentrace-server [-h] {api,openapi,migrate} ...
 
 ## 5. TypeScript / JavaScript SDK & Python SDK (`opentrace` npm / `opentrace_llm`)
 
-### 5.0 TypeScript / Node.js (`npm install opentrace`)
+### 5.0 TypeScript / Node.js (`npm install @garvit-821/opentrace`)
 
-[`packages/js`](../packages/js/README.md) packages the typed OpenTrace API client, Node CLI (`opentrace`), canonical hashing / single-pass prompt utilities (`opentrace/core`), and all 6 deterministic evaluators (`opentrace/evaluators`) as a zero-dependency npm package targeting Node.js `>= 22.12.0`.
+[`packages/js`](../packages/js/README.md) packages the typed OpenTrace API client, Node CLI (`opentrace`), canonical hashing / single-pass prompt utilities (`@garvit-821/opentrace/core`), and all 6 deterministic evaluators (`@garvit-821/opentrace/evaluators`) as a zero-dependency npm package targeting Node.js `>= 22.12.0`.
 
 ```bash
-npm install opentrace
-npx opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
+npm install @garvit-821/opentrace
+npx @garvit-821/opentrace eval --evaluator json_valid --output '{"answer":"Paris"}' --config '{"require_type":"object"}'
 ```
 
 ```ts
-import { OpenTrace, getEvaluator } from "opentrace";
+import { OpenTrace, getEvaluator } from "@garvit-821/opentrace";
 
 const client = new OpenTrace({
   baseUrl: process.env.OPENTRACE_BASE_URL ?? "http://localhost:8000",
@@ -300,7 +300,7 @@ const client = new OpenTrace({
 const page = await client.projects.list({ limit: 20 });
 ```
 
-See [`packages/js/README.md`](../packages/js/README.md) for subpath exports (`opentrace`, `opentrace/core`, `opentrace/evaluators`, `opentrace/client`, `opentrace/errors`) and packaging instructions.
+See [`packages/js/README.md`](../packages/js/README.md) for subpath exports (`@garvit-821/opentrace`, `@garvit-821/opentrace/core`, `@garvit-821/opentrace/evaluators`, `@garvit-821/opentrace/client`, `@garvit-821/opentrace/errors`) and packaging instructions.
 
 ### Python SDK (`opentrace_llm`) Usage & Functions
 
