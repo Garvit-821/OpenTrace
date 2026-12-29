@@ -4,16 +4,44 @@ TypeScript SDK, `opentrace` CLI, core canonical utilities, and standalone determ
 
 Zero external runtime dependencies. Requires Node.js `>= 22.12.0`.
 
-## Installation
+## Installation & Updating
 
 ```bash
+# Install into a project
 npm install @garvit-821/opentrace
+
+# Or install globally for the `opentrace` command
+npm install -g @garvit-821/opentrace
+
+# Or run the latest version on demand via npx (bypasses local npx cache)
+npx @garvit-821/opentrace@latest --help
 ```
 
-Or run CLI commands without installing globally via `npx`:
+### Updating to the Latest Version
+
+`npx @garvit-821/opentrace` may reuse a previously cached copy in `~/.npm/_npx` until you specify `@latest`. To update:
 
 ```bash
-npx @garvit-821/opentrace --help
+# 1. Check the latest version on npmjs.org vs your installed CLI
+npm view @garvit-821/opentrace version
+npx @garvit-821/opentrace@latest --version
+
+# 2. If running the self-hosted local platform, stop it cleanly first
+npx @garvit-821/opentrace stop
+
+# 3. Update an existing project dependency or global CLI install
+npm install @garvit-821/opentrace@latest        # project dependency (or: pnpm up @garvit-821/opentrace@latest)
+npm install -g @garvit-821/opentrace@latest     # global `opentrace` binary
+
+# 4. Restart with the new version (downloads/caches the new versioned runtime and runs DB migrations,
+#    while keeping your existing ~/.opentrace/config.env secrets and PostgreSQL evaluation history intact)
+npx @garvit-821/opentrace@latest start
+```
+
+If you installed from **GitHub Packages**, update using:
+
+```bash
+npm install -g @garvit-821/opentrace@latest --registry=https://npm.pkg.github.com
 ```
 
 ## Quickstart (Zero-Clone Self-Hosted Platform)

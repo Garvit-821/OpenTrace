@@ -2,7 +2,7 @@
 
 Welcome to the complete user guide for **OpenTrace** — a self-hosted platform for evaluating, comparing, and observing Large Language Model (LLM) behaviour on your own workstation or infrastructure.
 
-> **Current release status & provisional naming:** OpenTrace is under active pre-alpha construction. Milestones **M0–M1** (database schema, server authentication, scoped API keys, project privacy policies, artifact storage, web dashboard shell, CLI/SDK project workflows, and Docker Compose API deployment) and core evaluation foundations **M2-01–M2-03** (domain types, canonical hashing, single-pass prompts, `FakeAdapter`, and 6 built-in deterministic evaluators) are **implemented and verified**. Full evaluation run orchestration, Celery workers, model/dataset/experiment APIs, real model adapters (`ollama`, `openai_compatible`, `transformers`), LLM-as-judge evaluators, and CLI CI regression gates arrive in upcoming milestones ([`ROADMAP.md`](../ROADMAP.md)).
+> **Current release status & provisional naming:** OpenTrace is under active pre-alpha construction. Milestones **M0–M1** and evaluation studio foundations (`FakeAdapter`, `OllamaAdapter`, `OpenAICompatibleAdapter`, persisted `Models`/`Datasets`/`Runs`/`Compare` endpoints & web pages, zero-clone `@garvit-821/opentrace` platform launcher, canonical hashing, single-pass prompts, and 6 built-in deterministic evaluators) are **implemented and verified**. Celery background workers (`worker`, `scheduler`), `Transformers` adapter, LLM-as-judge evaluators, and CLI CI regression gates arrive in upcoming milestones ([`ROADMAP.md`](../ROADMAP.md)).
 >
 > `"OpenTrace"`, `opentrace-llm`, `opentrace-server`, and the `opentrace` CLI command are provisional working names (PRD §14.1).
 
@@ -14,7 +14,7 @@ Welcome to the complete user guide for **OpenTrace** — a self-hosted platform 
 2. [Prerequisites & Installation](#2-prerequisites--installation)
    - [Option A: Local Development Stack (macOS / Linux / WSL2, No Docker)](#option-a-local-development-stack-macos--linux--wsl2-no-docker)
    - [Option B: Self-Hosted Stack with Docker Compose](#option-b-self-hosted-stack-with-docker-compose)
-   - [Option C: Client SDK, CLI & Evaluators via npm (`@garvit-821/opentrace`)](#option-c-client-sdk-cli--evaluators-via-npm-garvit-821opentrace)
+   - [Option C: Zero-Clone Self-Hosted Platform, SDK & CLI via npm (`@garvit-821/opentrace`)](#option-c-zero-clone-self-hosted-platform-sdk--cli-via-npm-garvit-821opentrace)
 3. [First-Run Setup & Web Dashboard Walkthrough](#3-first-run-setup--web-dashboard-walkthrough)
 4. [CLI Commands Reference (`opentrace`, `opentrace-server`, `make`, `tools/`)](#4-cli-commands-reference)
 5. [TypeScript / JavaScript (`@garvit-821/opentrace` npm) & Python SDK (`opentrace_llm`)](#5-typescript--javascript-sdk--python-sdk-opentrace-npm--opentrace_llm)
@@ -40,15 +40,14 @@ Welcome to the complete user guide for **OpenTrace** — a self-hosted platform 
 | Content-Addressed Artifact Upload & Streaming Download | Ready | `/api/v1/artifacts` |
 | Docker Compose Stack (`postgres`, `redis`, `api` + built SPA) | Ready (`api` stack) | [`deploy/docker-compose.yml`](../deploy/docker-compose.yml), [`docs/self-hosting.md`](self-hosting.md) |
 | `opentrace` CLI (`init`, `project list/get/create/update`) | Ready | [`packages/sdk/src/opentrace_llm/cli/app.py`](../packages/sdk/src/opentrace_llm/cli/app.py), [`@garvit-821/opentrace`](../packages/js/README.md) |
-| TypeScript / Node.js npm package (`@garvit-821/opentrace`) | Ready | [`packages/js/`](../packages/js/README.md) (SDK client, CLI `init`/`health`/`project`/`eval`, `core`, `evaluators`) |
+| Zero-clone self-hosted platform launcher (`@garvit-821/opentrace`) | Ready | [`packages/js/`](../packages/js/README.md) (`npx @garvit-821/opentrace`, `start`, `stop`, `doctor`, `cli`, `ollama`) |
+| Evaluation Studio Web UI (`Models`, `Datasets`, `Runs`, `Compare`) | Ready | `/models`, `/datasets`, `/runs`, `/compare`, `/api/v1/projects/*/models\|datasets\|runs\|comparisons` |
 | `opentrace_llm` Python SDK (`OpenTrace`, `client.projects`) | Ready | [`packages/sdk/src/opentrace_llm/client.py`](../packages/sdk/src/opentrace_llm/client.py) |
 | `opentrace_core` Domain, UUIDv7 IDs, Canonical JSON, Prompts | Ready | [`packages/core/src/opentrace_core/`](../packages/core/src/opentrace_core/) |
-| `opentrace_adapters` Registry, `FakeAdapter`, Contract Kit | Ready | [`packages/adapters/src/opentrace_adapters/`](../packages/adapters/src/opentrace_adapters/) |
+| `opentrace_adapters` (`fake`, `ollama`, `openai_compatible`) | Ready | [`packages/adapters/src/opentrace_adapters/`](../packages/adapters/src/opentrace_adapters/) |
 | `opentrace_evaluators` Registry & 6 Deterministic Evaluators | Ready | [`packages/evaluators/src/opentrace_evaluators/`](../packages/evaluators/src/opentrace_evaluators/) |
-| Persisted Models, Datasets, Prompts & Experiment Run APIs | Planned (M2-04–M2-07) | [`ROADMAP.md`](../ROADMAP.md) |
-| Celery Workers (`worker`, `scheduler`), Aggregation & Exports | Planned (M2-08–M2-10) | [`ROADMAP.md`](../ROADMAP.md) |
-| Ollama, OpenAI-compatible, Transformers & LLM Judge | Planned (M5) | [`ROADMAP.md`](../ROADMAP.md) |
-| Paired Comparisons, Regression Gates & CLI `compare` / `gate` | Planned (M3) | [`ROADMAP.md`](../ROADMAP.md) |
+| Celery Workers (`worker`, `scheduler`), `transformers` adapter & Exports | Planned (M2-08–M2-10, M5) | [`ROADMAP.md`](../ROADMAP.md) |
+| Regression Policy Engine, Budgets & CLI `compare` / `gate` | Planned (M3) | [`ROADMAP.md`](../ROADMAP.md) |
 
 ---
 
@@ -136,23 +135,55 @@ curl -fsS http://127.0.0.1:8000/api/v1/health/ready
 
 ---
 
-### Option C: Client SDK, CLI & Evaluators via npm (`@garvit-821/opentrace`)
+### Option C: Zero-Clone Self-Hosted Platform, SDK & CLI via npm (`@garvit-821/opentrace`)
 
-If you are consuming OpenTrace from a **Node.js / TypeScript** application or CI pipeline (requires **Node.js `>= 22.12.0`**, zero external runtime dependencies):
+If you want to launch OpenTrace or integrate it from **Node.js / TypeScript** without cloning GitHub (requires **Node.js `>= 22.12.0`**, zero external runtime dependencies):
 
 ```bash
-# Install into your project
+# Interactive launcher (choose 01 Continue in CLI or 02 Open Web Dashboard)
+npx @garvit-821/opentrace@latest
+
+# Launch local PostgreSQL, Redis, migrations, API & bundled web dashboard directly
+npx @garvit-821/opentrace@latest start
+
+# Direct CLI mode & local Ollama evaluations
+npx @garvit-821/opentrace@latest cli
+npx @garvit-821/opentrace@latest ollama list
+
+# Check local dependencies (Node, Python/uv, PostgreSQL, Redis, Ollama, ports)
+npx @garvit-821/opentrace@latest doctor
+
+# Stop managed local services cleanly
+npx @garvit-821/opentrace@latest stop
+
+# Or install the TypeScript SDK / global `opentrace` CLI
 npm install @garvit-821/opentrace
-
-# Or install the `opentrace` CLI globally
 npm install -g @garvit-821/opentrace
-
-# Or invoke the CLI on demand with npx
-npx @garvit-821/opentrace --version
-npx @garvit-821/opentrace eval --list
 ```
 
-> **Note:** The `@garvit-821/opentrace` npm package provides the TypeScript client SDK, CLI (`init`, `health`, `project`, `eval`), canonical hashing/prompt renderer, and standalone deterministic evaluators. The backend API server + Postgres/Redis database still runs via Option A or Option B.
+#### Updating `@garvit-821/opentrace` for Users
+
+`npx @garvit-821/opentrace` can execute a cached version from `~/.npm/_npx` unless you include `@latest`. When a new OpenTrace release ships:
+
+```bash
+# 1. Check the published version vs what you currently run
+npm view @garvit-821/opentrace version
+npx @garvit-821/opentrace@latest --version
+
+# 2. If your local platform is running, stop it cleanly first
+npx @garvit-821/opentrace stop
+
+# 3. Update an installed global CLI or project SDK dependency
+npm install -g @garvit-821/opentrace@latest      # global CLI
+npm install @garvit-821/opentrace@latest         # local Node/TS project (or: pnpm up @garvit-821/opentrace@latest)
+
+# 4. Restart the self-hosted platform (provisions the new ~/.opentrace/runtime/<version>/ and applies
+#    any new database migrations while preserving ~/.opentrace/config.env and your PostgreSQL data)
+npx @garvit-821/opentrace@latest start
+```
+
+> **Installing or updating from GitHub Packages:** configure the scope once or pass `--registry=https://npm.pkg.github.com`:
+> `npm install -g @garvit-821/opentrace@latest --registry=https://npm.pkg.github.com`
 
 ---
 

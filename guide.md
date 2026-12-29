@@ -2,12 +2,13 @@
 
 This guide shows you how to benchmark and compare your real local LLMs (for example base Qwen models, Heretic/uncensored variants, Ollama tags, LM Studio, or `llama.cpp` servers) **today** using OpenTrace, and log every experiment inside [`findings/`](findings/README.md).
 
-> **Honest current scope:** Built-in server-side adapters (`ollama`, `openai_compatible`, `transformers` in **M5**) and persisted UI experiment/run orchestration (**M2-04–M2-08**) are still on [`ROADMAP.md`](ROADMAP.md) — today `opentrace_adapters` registers only `FakeAdapter`.
+> **What works out of the box for local LLMs (`>= v0.2.0`):**
+> - Built-in [`OllamaAdapter`](packages/adapters/src/opentrace_adapters/ollama.py) and [`OpenAICompatibleAdapter`](packages/adapters/src/opentrace_adapters/openai_compat.py) in `packages/adapters`.
+> - Zero-clone Ollama CLI evaluation: `npx @garvit-821/opentrace@latest ollama list` and `npx @garvit-821/opentrace@latest ollama eval ...`.
+> - Web Evaluation Studio (`Models`, `Datasets`, `Runs`, `Compare`) backed by PostgreSQL (`/api/v1/projects/*/models`, `/datasets`, `/runs`, `/comparisons`, `/api/v1/ollama/models`).
+> - All **6 deterministic evaluators** (`exact`, `contains`, `regex`, `json_valid`, `json_schema`, `instruction_check`) in both Python (`opentrace_evaluators`) and Node CLI (`npx @garvit-821/opentrace@latest eval`).
 >
-> **What works today for real local LLMs:**
-> - OpenTrace's real [`ModelAdapter`](packages/core/src/opentrace_core/protocols.py) protocol, [`CanonicalCase`](packages/core/src/opentrace_core/domain/cases.py) schema, [`dataset_content_hash`](packages/core/src/opentrace_core/domain/cases.py), and response contract verifier (`assert_generation_normalized`).
-> - All **6 deterministic evaluators** (`exact`, `contains`, `regex`, `json_valid`, `json_schema`, `instruction_check`) in both Python (`opentrace_evaluators`) and Node CLI (`npx @garvit-821/opentrace eval`).
-> - Self-hosted OpenTrace Web Dashboard + Artifacts API (`/api/v1/projects`, `/api/v1/artifacts`) for organizing test suites and archiving immutable JSON reports.
+> *To make sure you always run the latest CLI release, pass `@latest` to `npx` (or run `npm install -g @garvit-821/opentrace@latest`).*
 
 ---
 

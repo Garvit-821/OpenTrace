@@ -6,7 +6,7 @@
 
 Self-hosted evaluation and observability for LLM behaviour. Run deterministic and structured checks against repeatable test suites, manage multi-project privacy policies, compare model versions transparently, and enforce release gates in CI — all on infrastructure you control.
 
-> **Status: active milestone build (M0–M1 + core M2-01–M2-03 verified).** Authentication, scoped API keys, project privacy policies, artifact storage, web dashboard shell (`setup`/`login`/`projects`), `opentrace` CLI, `opentrace_llm` Python SDK, Docker Compose API stack, canonical domain models, `FakeAdapter`, and 6 built-in deterministic evaluators are **implemented and tested today**. Full server evaluation runs, Celery workers, model/dataset/experiment endpoints, real model adapters (`Ollama`, `OpenAI-compatible`, `Transformers`), LLM judge, and CLI CI comparison/gate commands are being completed milestone by milestone ([`ROADMAP.md`](ROADMAP.md), [`.engineering/progress.md`](.engineering/progress.md)).
+> **Status: active milestone build.** Authentication, scoped API keys, project privacy policies, artifact storage, web Evaluation Studio (`Projects`, `Models`, `Datasets`, `Runs`, `Compare`, `Workspace`, `Settings`), zero-clone `@garvit-821/opentrace` npm launcher (`start`, `stop`, `doctor`, `cli`, `ollama`), `opentrace_llm` Python SDK, Docker Compose API stack, canonical domain models, `FakeAdapter` / `OllamaAdapter` / `OpenAICompatibleAdapter`, and 6 built-in deterministic evaluators are **implemented and tested today**. Celery workers, `Transformers` adapter, LLM-as-judge, and CLI CI regression gates are being completed milestone by milestone ([`ROADMAP.md`](ROADMAP.md), [`.engineering/progress.md`](.engineering/progress.md)).
 
 > **Naming:** `"OpenTrace"`, `opentrace-llm`, `opentrace-server`, and the `opentrace` CLI command are provisional working names and have not yet been cleared for trademark or package-registry availability (PRD §14.1).
 
@@ -75,21 +75,35 @@ Launch the complete OpenTrace web dashboard, API, database, migrations, or local
 
 ```bash
 # Interactive welcome launcher (01 Continue in CLI / 02 Open Web Dashboard)
-npx @garvit-821/opentrace
+npx @garvit-821/opentrace@latest
 
 # Direct CLI mode & local Ollama checks
-npx @garvit-821/opentrace cli
-npx @garvit-821/opentrace ollama list
+npx @garvit-821/opentrace@latest cli
+npx @garvit-821/opentrace@latest ollama list
 
 # Direct web dashboard mode (starts Postgres/Redis/API/migrations & opens browser)
-npx @garvit-821/opentrace start
+npx @garvit-821/opentrace@latest start
 
 # Stop local platform & inspect environment health
-npx @garvit-821/opentrace stop
-npx @garvit-821/opentrace doctor
+npx @garvit-821/opentrace@latest stop
+npx @garvit-821/opentrace@latest doctor
 
-# Or install the SDK & standalone deterministic evaluators directly
+# Or install the SDK & CLI locally / globally
 npm install @garvit-821/opentrace
+npm install -g @garvit-821/opentrace
+```
+
+**Updating the npm package (without losing local data):**
+
+```bash
+# Always run the latest release when using npx (avoids stale ~/.npm/_npx cache)
+npx @garvit-821/opentrace@latest --version
+
+# Stop any running local platform, update your install, and restart (runs DB migrations
+# automatically while keeping ~/.opentrace/config.env and PostgreSQL data intact)
+npx @garvit-821/opentrace stop
+npm install -g @garvit-821/opentrace@latest     # or inside a project: npm install @garvit-821/opentrace@latest
+npx @garvit-821/opentrace@latest start
 ```
 
 ---
