@@ -1,8 +1,8 @@
 {
   "task": "M1-09",
   "result": "pass",
-  "fingerprint": "sha256:77ec60ee859b1c3e95494fc52345c5487fcf5adbf16466916dcf78b5960f9f48",
-  "verified_at": "2026-12-29T19:55:17Z",
+  "fingerprint": "sha256:7eb1dd32217ee4477849555919dd640bfcc269480d4d504db41defa29dcf5ba9",
+  "verified_at": "2026-12-29T20:07:24Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -17,7 +17,7 @@
     {
       "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_web_static.py -q",
       "exit_code": 0,
-      "summary": "3 passed in 0.49s",
+      "summary": "3 passed in 0.54s",
       "seconds": 1.0
     },
     {
@@ -36,15 +36,15 @@
       "command": "uv run mypy",
       "exit_code": 0,
       "summary": "Success: no issues found in 66 source files",
-      "seconds": 0.2
+      "seconds": 0.1
     }
   ],
-  "workflow": "Built SPA bundle, verified Vitest/RTL tests (8/8), captured 2x Retina desktop and mobile screenshots, and verified static SPA + integration test",
+  "workflow": "Built SPA bundle, verified Vitest/RTL tests (8/8), captured desktop and mobile screenshots, and verified static SPA + integration test",
   "review": {
-    "reviewer": "self-review (M1-09 GitHub star link UI update)",
+    "reviewer": "self-review (M1-09 GitHub button icon refinement)",
     "must_fix_open": 0,
     "findings": [
-      "Added accessible external GitHub Star link (https://github.com/Garvit-821/OpenTrace) in workspace topbar and auth footers with zero Biome warnings and strict CSP compliance."
+      "Removed extra star icon from GitHubStarLink so only the GitHub icon accompanies the label; refreshed build and 2x Retina screenshots cleanly."
     ]
   },
   "unverified": [],

@@ -578,16 +578,6 @@ main:focus {
   color: var(--text);
 }
 
-.github-star-glyph {
-  color: #eab308;
-  transition: color var(--dur) var(--ease);
-}
-
-.auth-star-link:hover .github-star-glyph,
-.github-star-link:hover .github-star-glyph {
-  color: #d97706;
-}
-
 /* Workspace App Shell (Sidebar + Content) */
 .app-shell {
   min-height: 100vh;
