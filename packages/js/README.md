@@ -44,6 +44,28 @@ If you installed from **GitHub Packages**, update using:
 npm install -g @garvit-821/opentrace@latest --registry=https://npm.pkg.github.com
 ```
 
+### Debugging, Troubleshooting & Clean Reset
+
+```bash
+# Check running platform URL, PID, and readiness
+npx --yes @garvit-821/opentrace@latest status
+
+# Print the active one-time bootstrap token expected by `/setup`
+grep OPENTRACE_BOOTSTRAP_TOKEN ~/.opentrace/config.env
+
+# Inspect dependencies, ports, and local Ollama models
+npx --yes @garvit-821/opentrace@latest doctor
+
+# Inspect recent backend server logs
+tail -n 30 ~/.opentrace/logs/server.log
+
+# Cleanly reset local platform state/database (keeps global/project repo files untouched)
+npx --yes @garvit-821/opentrace@latest stop
+pkill -f opentrace-server || true
+rm -rf ~/.opentrace ~/.npm/_npx
+npx --yes @garvit-821/opentrace@latest start
+```
+
 ## Quickstart (Zero-Clone Self-Hosted Platform)
 
 Run the interactive launcher — no git clone or manual Python setup required:

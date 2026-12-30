@@ -819,6 +819,24 @@ Defined in [`apps/server/src/opentrace_server/settings.py`](../apps/server/src/o
 
 ## 9. Troubleshooting & FAQ
 
+- **Debugging the self-hosted npm launcher (`status`, bootstrap token, logs)**
+  Run these commands to verify which URL/PID is running and retrieve the active token expected by `/setup`:
+  ```bash
+  npx --yes @garvit-821/opentrace@latest status
+  grep OPENTRACE_BOOTSTRAP_TOKEN ~/.opentrace/config.env
+  npx --yes @garvit-821/opentrace@latest doctor
+  tail -n 30 ~/.opentrace/logs/server.log
+  ```
+- **`"The bootstrap token is not valid"` during `/setup`**
+  Ensure you are using the token from `~/.opentrace/config.env` (not an unrelated `./.env` created by `opentrace init`), check `status` to confirm which port/server is answering, and verify setup isn't already completed (`curl -s http://127.0.0.1:8000/api/v1/setup/status`).
+- **Clean uninstall or reset of `~/.opentrace` to start fresh**
+  ```bash
+  npx --yes @garvit-821/opentrace@latest stop
+  pkill -f opentrace-server || true
+  npm uninstall -g @garvit-821/opentrace   # if installed globally
+  rm -rf ~/.opentrace ~/.npm/_npx
+  npx --yes @garvit-821/opentrace@latest start
+  ```
 - **"Setup is disabled until OPENTRACE_BOOTSTRAP_TOKEN is configured"**
   Run `uv run opentrace init --path .env` (or pass `OPENTRACE_BOOTSTRAP_TOKEN` when starting the server) before visiting `/setup`.
 - **HTTP `403 csrf_failed` when calling API endpoints with `curl`**

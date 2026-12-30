@@ -106,6 +106,28 @@ npm install -g @garvit-821/opentrace@latest     # or inside a project: npm insta
 npx @garvit-821/opentrace@latest start
 ```
 
+**Debugging, Troubleshooting & Clean Reset:**
+
+```bash
+# Check running platform URL, PID, and readiness
+npx --yes @garvit-821/opentrace@latest status
+
+# Print the active one-time bootstrap token used by the self-hosted platform
+grep OPENTRACE_BOOTSTRAP_TOKEN ~/.opentrace/config.env
+
+# Check Node, Python/uv, PostgreSQL, Redis, Ollama, and ports
+npx --yes @garvit-821/opentrace@latest doctor
+
+# View recent API server logs
+tail -n 30 ~/.opentrace/logs/server.log
+
+# Clean uninstall / reset local self-hosted data and start fresh
+npx --yes @garvit-821/opentrace@latest stop
+pkill -f opentrace-server || true
+rm -rf ~/.opentrace ~/.npm/_npx
+npx --yes @garvit-821/opentrace@latest start
+```
+
 ---
 
 ## Commands Cheat Sheet

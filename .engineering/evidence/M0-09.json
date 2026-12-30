@@ -1,8 +1,8 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:a05cbee103de655177af4d7ad5e56568f67c4c1a889d74256833e1a17916a373",
-  "verified_at": "2026-12-29T23:22:07Z",
+  "fingerprint": "sha256:1a7d0f934267a5343e1822c821dffbc0bde56d60f5aca3725283e2e4f2e25b91",
+  "verified_at": "2026-12-30T00:09:05Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
@@ -15,9 +15,9 @@
       "seconds": 0.0
     }
   ],
-  "workflow": "Verified governance docs, user upgrade guides across README/user-guide/packages-js, and pack dry-run.",
+  "workflow": "Verified launcher debugging, bootstrap token, and clean reset documentation in README, user-guide, and packages/js/README.",
   "review": {
-    "reviewer": "self-review (M0-09 refresh after npm user upgrade docs)",
+    "reviewer": "self-review (M0-09 refresh after launcher troubleshooting docs)",
     "must_fix_open": 0,
     "findings": []
   },
