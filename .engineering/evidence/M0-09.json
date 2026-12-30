@@ -1,23 +1,23 @@
 {
   "task": "M0-09",
   "result": "pass",
-  "fingerprint": "sha256:1a7d0f934267a5343e1822c821dffbc0bde56d60f5aca3725283e2e4f2e25b91",
-  "verified_at": "2026-12-30T00:09:05Z",
+  "fingerprint": "sha256:229fc4ee176d28f6c4b9821d7ef7ca8341005001e13a4cea9c31b306f2cce283",
+  "verified_at": "2026-12-30T00:18:29Z",
   "environment": {
     "host": "Darwin arm64",
     "python": "3.12.16"
   },
   "checks": [
     {
-      "command": "test -f LICENSE && test -f CONTRIBUTING.md && test -f SECURITY.md && test -f CODE_OF_CONDUCT.md && test -f README.md",
+      "command": "test -f LICENSE && test -f CONTRIBUTING.md && test -f SECURITY.md && test -f CODE_OF_CONDUCT.md && test -f README.md && ls -1 docs/assets/screenshots/*.png",
       "exit_code": 0,
-      "summary": "",
+      "summary": "docs/assets/screenshots/07-run-comparison.png",
       "seconds": 0.0
     }
   ],
-  "workflow": "Verified launcher debugging, bootstrap token, and clean reset documentation in README, user-guide, and packages/js/README.",
+  "workflow": "Captured 2x Retina screenshots of updated Setup, Sign-In, Projects Studio sidebar, Evaluation Runs, Run Comparisons, and interactive CLI launcher/doctor/Ollama workflow.",
   "review": {
-    "reviewer": "self-review (M0-09 refresh after launcher troubleshooting docs)",
+    "reviewer": "self-review (M0-09 refresh after v0.2.2 screenshot refresh)",
     "must_fix_open": 0,
     "findings": []
   },

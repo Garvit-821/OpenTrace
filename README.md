@@ -24,9 +24,13 @@ Self-hosted evaluation and observability for LLM behaviour. Run deterministic an
 
 ![OpenTrace Projects Workspace](docs/assets/screenshots/03-projects-workspace.png)
 
-### CLI & Python Evaluator Workflow
+### Evaluation Studio & CLI
 
-| `opentrace` CLI Quickstart | Python Evaluators + `FakeAdapter` |
+| Evaluation Runs (`/runs`) | Run Comparisons (`/compare`) |
+|---|---|
+| ![OpenTrace Evaluation Runs](docs/assets/screenshots/06-evaluation-runs.png) | ![OpenTrace Run Comparisons](docs/assets/screenshots/07-run-comparison.png) |
+
+| Interactive Launcher & CLI (`@garvit-821/opentrace`) | Python Evaluators + `FakeAdapter` |
 |---|---|
 | ![OpenTrace CLI Workflow](docs/assets/screenshots/04-cli-workflow.png) | ![Python Evaluator Quickstart](docs/assets/screenshots/05-evaluator-quickstart.png) |
 

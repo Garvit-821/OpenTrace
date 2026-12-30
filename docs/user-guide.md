@@ -225,6 +225,14 @@ Users with write access can click **+ Create project** to open the creation dial
 
 ![Projects Workspace Dashboard](assets/screenshots/03-projects-workspace.png)
 
+### Step 4 — Evaluation Studio (`Models`, `Datasets`, `Runs`, `Compare`)
+
+Use **Models** to register local Ollama, OpenAI-compatible, or fake test targets (with one-click Ollama discovery), **Datasets** to upload or paste JSONL suites, **Runs** to run deterministic checks and inspect per-case outputs, and **Compare** to spot regressions across baseline vs. candidate runs:
+
+| Evaluation Runs (`/runs`) | Run Comparisons (`/compare`) |
+|---|---|
+| ![Evaluation Runs Studio](assets/screenshots/06-evaluation-runs.png) | ![Run Comparisons Studio](assets/screenshots/07-run-comparison.png) |
+
 ---
 
 ## 4. CLI Commands Reference
