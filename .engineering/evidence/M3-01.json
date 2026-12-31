@@ -1,0 +1,38 @@
+{
+  "task": "M3-01",
+  "result": "pass",
+  "fingerprint": "sha256:38dea0d862fb771e10b02f0a51081270c56a9bf23c173adc06932a87e6d8d799",
+  "verified_at": "2027-01-01T22:13:10Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/evaluators/tests/test_refusal.py -q",
+      "exit_code": 0,
+      "summary": "3 passed in 0.10s",
+      "seconds": 0.4
+    },
+    {
+      "command": "uv run ruff check packages/evaluators",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy packages/evaluators/src",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 5 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "Implemented refusal-heuristic 1.0.0, registered entry point, verified Evaluator contract kit and project-authored fixtures.",
+  "review": {
+    "reviewer": "self-review (M3-01 refusal-heuristic 1.0.0)",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}

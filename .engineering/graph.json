@@ -2627,8 +2627,8 @@
         "uv run pytest packages/evaluators/tests -q"
       ],
       "evidence": ".engineering/evidence/M2-03.json",
-      "fingerprint": "sha256:2f0646c9d14281d516d6adbcbee84d780c7684a92024296e96e7cbd400d58c25",
-      "tested_revision": "883b96e",
+      "fingerprint": "sha256:43b4d909127e4e2e58bb5ccdccace912c05562b9d899e2904a04c90ec7cb8622",
+      "tested_revision": "795c629",
       "review": {
         "status": "none",
         "findings": []
@@ -3029,7 +3029,7 @@
         "Fixtures labelled as project-authored; no human-agreement claims",
         "docs/evaluators/refusal-heuristic.md lists rules and limits"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/evaluators/src/opentrace_evaluators/refusal.py",
@@ -3040,9 +3040,9 @@
       "verification": [
         "uv run pytest packages/evaluators/tests/test_refusal.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M3-01.json",
+      "fingerprint": "sha256:38dea0d862fb771e10b02f0a51081270c56a9bf23c173adc06932a87e6d8d799",
+      "tested_revision": "795c629",
       "review": {
         "status": "none",
         "findings": []
