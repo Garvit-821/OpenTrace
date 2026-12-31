@@ -17,6 +17,7 @@ regex = "opentrace_evaluators.deterministic:RegexEvaluator"
 json_valid = "opentrace_evaluators.deterministic:JsonValidEvaluator"
 json_schema = "opentrace_evaluators.deterministic:JsonSchemaEvaluator"
 instruction_check = "opentrace_evaluators.deterministic:InstructionCheckEvaluator"
+refusal-heuristic = "opentrace_evaluators.refusal:RefusalHeuristicEvaluator"
 
 [tool.uv.sources]
 opentrace-core = { workspace = true }

@@ -11,6 +11,7 @@ from opentrace_evaluators.deterministic import (
     JsonValidEvaluator,
     RegexEvaluator,
 )
+from opentrace_evaluators.refusal import RefusalHeuristicEvaluator
 from opentrace_evaluators.registry import (
     ENTRY_POINT_GROUP,
     EvaluatorError,
@@ -35,6 +36,7 @@ __all__ = [
     "InstructionCheckEvaluator",
     "JsonSchemaEvaluator",
     "JsonValidEvaluator",
+    "RefusalHeuristicEvaluator",
     "RegexEvaluator",
     "__version__",
     "get_evaluator",
