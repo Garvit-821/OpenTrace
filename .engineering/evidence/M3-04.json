@@ -1,0 +1,38 @@
+{
+  "task": "M3-04",
+  "result": "pass",
+  "fingerprint": "sha256:1925ff086d8fc6256753e23369d540966f53f9ef4d311134c6f5935c1ffc3e7f",
+  "verified_at": "2027-01-01T22:14:49Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/core/tests/test_regression.py -q",
+      "exit_code": 0,
+      "summary": "3 passed in 0.08s",
+      "seconds": 0.3
+    },
+    {
+      "command": "uv run ruff check packages/core",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy packages/core/src",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 14 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "Implemented D-007 9-step regression policy decision engine with hard-case protection.",
+  "review": {
+    "reviewer": "self-review (M3-04 regression decision engine)",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}

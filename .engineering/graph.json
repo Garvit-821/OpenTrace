@@ -3117,7 +3117,7 @@
         "Pairing uses (case_key, case_hash); changed content is excluded as case_changed (D-005)",
         "Comparability classes follow D-008"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/core/src/opentrace_core/comparison.py",
@@ -3126,9 +3126,9 @@
       "verification": [
         "uv run pytest packages/core/tests/test_comparison.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M3-03.json",
+      "fingerprint": "sha256:8a12543587f9e39dad049422e2ee37d64906aefc6342e007d725dd34a0d1bbec",
+      "tested_revision": "a044e82",
       "review": {
         "status": "none",
         "findings": []
@@ -3159,7 +3159,7 @@
         "Thresholds are strict (equal magnitude does not cross)",
         "Rule aggregation, per-rule execution selection and relative zero-baseline semantics follow D-007"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/core/src/opentrace_core/regression.py",
@@ -3168,9 +3168,9 @@
       "verification": [
         "uv run pytest packages/core/tests/test_regression.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M3-04.json",
+      "fingerprint": "sha256:1925ff086d8fc6256753e23369d540966f53f9ef4d311134c6f5935c1ffc3e7f",
+      "tested_revision": "a044e82",
       "review": {
         "status": "none",
         "findings": []

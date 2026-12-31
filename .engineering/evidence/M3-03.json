@@ -1,0 +1,38 @@
+{
+  "task": "M3-03",
+  "result": "pass",
+  "fingerprint": "sha256:8a12543587f9e39dad049422e2ee37d64906aefc6342e007d725dd34a0d1bbec",
+  "verified_at": "2027-01-01T22:14:48Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/core/tests/test_comparison.py -q",
+      "exit_code": 0,
+      "summary": "2 passed in 0.08s",
+      "seconds": 0.3
+    },
+    {
+      "command": "uv run ruff check packages/core",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy packages/core/src",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 14 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "Implemented paired comparison engine with case_hash pairing, exclusions, slices, and D-008 comparability.",
+  "review": {
+    "reviewer": "self-review (M3-03 comparison engine)",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}
