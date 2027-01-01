@@ -2662,7 +2662,7 @@
         "Cross-project model references are rejected by the database",
         "PATCH /models/{id} and :archive work; endpoint changes are audited; responses expose only secret_ref_set (D-009)"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "apps/server/src/opentrace_server/api/models.py",
@@ -2672,9 +2672,9 @@
       "verification": [
         "uv run pytest apps/server/tests/test_models.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M2-04.json",
+      "fingerprint": "sha256:d80370fced545642c8fa70e912d8217f9036a43ae82b74c0f09b489ad51d0cec",
+      "tested_revision": "06bf5e7",
       "review": {
         "status": "none",
         "findings": []

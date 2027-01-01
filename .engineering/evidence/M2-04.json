@@ -1,0 +1,38 @@
+{
+  "task": "M2-04",
+  "result": "pass",
+  "fingerprint": "sha256:d80370fced545642c8fa70e912d8217f9036a43ae82b74c0f09b489ad51d0cec",
+  "verified_at": "2027-01-01T22:27:22Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_models.py -q",
+      "exit_code": 0,
+      "summary": "6 passed in 1.47s",
+      "seconds": 2.4
+    },
+    {
+      "command": "uv run ruff check apps/server/src/opentrace_server/api/models.py apps/server/src/opentrace_server/services/models.py apps/server/tests/test_models.py",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.0
+    },
+    {
+      "command": "uv run mypy apps/server/src/opentrace_server/api/models.py apps/server/src/opentrace_server/services/models.py apps/server/tests/test_models.py",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 3 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "model registry POST/GET/PATCH/:archive/versions/:test against Postgres 16 & Redis",
+  "review": {
+    "reviewer": "self-review",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}
