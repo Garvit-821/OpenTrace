@@ -43,6 +43,7 @@ Welcome to the complete user guide for **OpenTrace** — a self-hosted platform 
 | Zero-clone self-hosted platform launcher (`@garvit-821/opentrace`) | Ready | [`packages/js/`](../packages/js/README.md) (`npx @garvit-821/opentrace`, `start`, `stop`, `doctor`, `cli`, `ollama`) |
 | Evaluation Studio Web UI (`Models`, `Datasets`, `Runs`, `Compare`) | Ready | `/models`, `/datasets`, `/runs`, `/compare`, `/api/v1/projects/*/studio/models\|datasets`, `/runs\|comparisons` |
 | Model Registry & Immutable Versions + SSRF Egress Policy | Ready | `/api/v1/projects/{id}/models`, `/api/v1/models/{id}`, `:archive`, `/versions`, `:test` (`docs/security-egress.md`) |
+| Dataset Registry, Validation, Provenance, Slices & JSONL Export | Ready | `/api/v1/projects/{id}/datasets`, `/api/v1/datasets/{id}/versions`, `/cases`, `/slices`, `/export`, [`datasets/examples/`](../datasets/examples/) |
 | `opentrace_llm` Python SDK (`OpenTrace`, `client.projects`) | Ready | [`packages/sdk/src/opentrace_llm/client.py`](../packages/sdk/src/opentrace_llm/client.py) |
 | `opentrace_core` Domain, UUIDv7 IDs, Canonical JSON, Prompts | Ready | [`packages/core/src/opentrace_core/`](../packages/core/src/opentrace_core/) |
 | `opentrace_adapters` (`fake`, `ollama`, `openai_compatible`) | Ready | [`packages/adapters/src/opentrace_adapters/`](../packages/adapters/src/opentrace_adapters/) |
