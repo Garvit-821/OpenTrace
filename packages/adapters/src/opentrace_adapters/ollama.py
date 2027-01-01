@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import math
+import socket
 import time
 from typing import Any
 from urllib.parse import urlparse
@@ -37,15 +38,44 @@ def _is_valid_http_url(url: str) -> bool:
     return bool(parsed.hostname)
 
 
-def is_local_endpoint(url: str) -> bool:
-    """Return True when the URL hostname resolves syntactically to loopback/localhost."""
-    host = (urlparse(url).hostname or "").strip().lower()
-    if host == "localhost" or host.endswith(".localhost"):
+def _unwrap_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        return ip_obj.ipv4_mapped
+    return ip_obj
+
+
+def is_local_endpoint(url: str, *, resolve_dns: bool = False) -> bool:
+    """Return True when the URL resolves strictly to loopback addresses without credentials."""
+    parsed = urlparse(url)
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    host = (parsed.hostname or "").strip().rstrip(".").lower()
+    if not host:
+        return False
+    try:
+        return _unwrap_ip(ipaddress.ip_address(host)).is_loopback
+    except ValueError:
+        pass
+    if host != "localhost" and not host.endswith(".localhost"):
+        return False
+    if not resolve_dns:
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (OSError, ValueError):
         return False
+    if not infos:
+        return False
+    for _family, _socktype, _proto, _canonname, sockaddr in infos:
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            ip_obj = _unwrap_ip(ipaddress.ip_address(raw_ip))
+        except ValueError:
+            return False
+        if not ip_obj.is_loopback:
+            return False
+    return True
 
 
 def _normalize_base_url(endpoint_url: str | None) -> str:
@@ -196,6 +226,12 @@ class OllamaAdapter:
             )
 
         base_url = _normalize_base_url(config.endpoint_url)
+        if config.endpoint_scope == "local" and not is_local_endpoint(base_url, resolve_dns=True):
+            return _error_response(
+                "egress_denied",
+                "Local Ollama endpoint did not resolve strictly to a loopback address.",
+                model_identifier=config.model_identifier,
+            )
         url = f"{base_url}/api/chat"
         payload = self._build_payload(request, config)
         started = time.perf_counter()
@@ -325,11 +361,14 @@ class OllamaAdapter:
         *,
         endpoint_url: str | None = None,
         timeout_seconds: float = 5.0,
+        require_local: bool = True,
     ) -> list[dict[str, Any]]:
         """Query Ollama `/api/tags` and return lightweight local model descriptors."""
         base_url = _normalize_base_url(endpoint_url)
         if not _is_valid_http_url(base_url):
             raise ValueError("Invalid Ollama endpoint URL.")
+        if require_local and not is_local_endpoint(base_url, resolve_dns=True):
+            raise ValueError("Ollama endpoint did not resolve strictly to loopback.")
         with self._client(timeout_seconds) as client:
             resp = client.get(f"{base_url}/api/tags")
             resp.raise_for_status()
@@ -374,6 +413,7 @@ class OllamaAdapter:
             models = self.list_models(
                 endpoint_url=config.endpoint_url,
                 timeout_seconds=min(config.timeout_seconds, 5.0),
+                require_local=config.endpoint_scope == "local",
             )
         except httpx.TimeoutException:
             return HealthcheckResult(
