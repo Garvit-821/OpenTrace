@@ -1,0 +1,38 @@
+{
+  "task": "M5-01",
+  "result": "pass",
+  "fingerprint": "sha256:9a8c7bab44ef02593feaf1c50f65b90db0eba8709007c94a12ba9e9ccdb50bf2",
+  "verified_at": "2027-01-01T22:28:05Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_egress.py -q",
+      "exit_code": 0,
+      "summary": "21 passed in 0.57s",
+      "seconds": 1.5
+    },
+    {
+      "command": "uv run ruff check apps/server/src/opentrace_server/security/egress.py apps/server/tests/test_egress.py",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.1
+    },
+    {
+      "command": "uv run mypy apps/server/src/opentrace_server/security/egress.py apps/server/tests/test_egress.py",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 2 source files",
+      "seconds": 0.2
+    }
+  ],
+  "workflow": "egress SSRF/DNS checks and non-admin remote endpoint enforcement against FastAPI & Postgres",
+  "review": {
+    "reviewer": "self-review",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}

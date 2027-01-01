@@ -3527,7 +3527,7 @@
         "Non-admins cannot set remote endpoints",
         "Allowlist configuration documented"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "apps/server/src/opentrace_server/security/egress.py",
@@ -3536,9 +3536,9 @@
       "verification": [
         "uv run pytest apps/server/tests/test_egress.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M5-01.json",
+      "fingerprint": "sha256:9a8c7bab44ef02593feaf1c50f65b90db0eba8709007c94a12ba9e9ccdb50bf2",
+      "tested_revision": "98311e3",
       "review": {
         "status": "none",
         "findings": []
