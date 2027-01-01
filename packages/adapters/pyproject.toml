@@ -13,7 +13,7 @@ dependencies = [
 [project.entry-points."opentrace.adapters"]
 fake = "opentrace_adapters.fake:FakeAdapter"
 ollama = "opentrace_adapters.ollama:OllamaAdapter"
-openai_compatible = "opentrace_adapters.openai_compat:OpenAICompatibleAdapter"
+openai_compatible = "opentrace_adapters.openai_compatible:OpenAICompatibleAdapter"
 
 [tool.uv.sources]
 opentrace-core = { workspace = true }

@@ -15,7 +15,7 @@ from opentrace_adapters.contract import (
 )
 from opentrace_adapters.fake import FakeAdapter
 from opentrace_adapters.ollama import DEFAULT_OLLAMA_BASE_URL, OllamaAdapter
-from opentrace_adapters.openai_compat import DEFAULT_OPENAI_COMPAT_BASE_URL, OpenAICompatibleAdapter
+from opentrace_adapters.openai_compatible import DEFAULT_OPENAI_COMPAT_BASE_URL, OpenAICompatibleAdapter
 from opentrace_adapters.registry import (
     ENTRY_POINT_GROUP,
     AdapterError,
