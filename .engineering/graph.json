@@ -3568,7 +3568,7 @@
         "Real smoke test against local qwen3.5:2b recorded (or unverified)",
         "Token counts marked provider-reported"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/adapters/src/opentrace_adapters/ollama.py",
@@ -3577,9 +3577,9 @@
       "verification": [
         "uv run pytest packages/adapters/tests/test_ollama.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M5-02.json",
+      "fingerprint": "sha256:023d61b7f6aad82d1db097be67c97ca87d866a146fa5ef29acf858a312e9ca51",
+      "tested_revision": "8e38ca2",
       "review": {
         "status": "none",
         "findings": []

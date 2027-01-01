@@ -1,0 +1,38 @@
+{
+  "task": "M5-02",
+  "result": "pass",
+  "fingerprint": "sha256:023d61b7f6aad82d1db097be67c97ca87d866a146fa5ef29acf858a312e9ca51",
+  "verified_at": "2027-01-01T22:32:09Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/adapters/tests/test_ollama.py -q",
+      "exit_code": 0,
+      "summary": "8 passed, 1 skipped in 0.14s",
+      "seconds": 0.5
+    },
+    {
+      "command": "uv run ruff check packages/adapters/src/opentrace_adapters/ollama.py packages/adapters/tests/test_ollama.py",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.1
+    },
+    {
+      "command": "uv run mypy packages/adapters/src/opentrace_adapters/ollama.py packages/adapters/tests/test_ollama.py",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 2 source files",
+      "seconds": 0.3
+    }
+  ],
+  "workflow": "OllamaAdapter mocked contract suite (8 passed offline) plus live local qwen3.5:2b smoke test (9 passed in 7.13s via OPENTRACE_TEST_OLLAMA=1)",
+  "review": {
+    "reviewer": "self-review",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}
