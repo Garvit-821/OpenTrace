@@ -358,8 +358,8 @@ def discover_ollama_models(
     )
 
 
-@router.get("/projects/{project_id}/models", response_model=list[EvalModelOut])
-def list_models(project_id: uuid.UUID, db: Db, actor: Reader) -> list[EvalModelOut]:
+@router.get("/projects/{project_id}/studio/models", response_model=list[EvalModelOut])
+def list_studio_models(project_id: uuid.UUID, db: Db, actor: Reader) -> list[EvalModelOut]:
     _require_project(db, actor, project_id)
     rows = db.scalars(
         select(EvalModel)
@@ -369,8 +369,8 @@ def list_models(project_id: uuid.UUID, db: Db, actor: Reader) -> list[EvalModelO
     return [_model_out(r) for r in rows]
 
 
-@router.post("/projects/{project_id}/models", response_model=EvalModelOut, status_code=201)
-def create_model(project_id: uuid.UUID, body: EvalModelCreate, db: Db, actor: Writer) -> EvalModelOut:
+@router.post("/projects/{project_id}/studio/models", response_model=EvalModelOut, status_code=201)
+def create_studio_model(project_id: uuid.UUID, body: EvalModelCreate, db: Db, actor: Writer) -> EvalModelOut:
     _require_project(db, actor, project_id)
     adapter = _make_adapter(body.provider_type)
     endpoint = body.endpoint_url
@@ -401,8 +401,8 @@ def create_model(project_id: uuid.UUID, body: EvalModelCreate, db: Db, actor: Wr
     return _model_out(row)
 
 
-@router.delete("/projects/{project_id}/models/{model_id}", status_code=204)
-def delete_model(project_id: uuid.UUID, model_id: uuid.UUID, db: Db, actor: Writer) -> None:
+@router.delete("/projects/{project_id}/studio/models/{model_id}", status_code=204)
+def delete_studio_model(project_id: uuid.UUID, model_id: uuid.UUID, db: Db, actor: Writer) -> None:
     _require_project(db, actor, project_id)
     row = db.scalar(
         select(EvalModel).where(
@@ -416,8 +416,8 @@ def delete_model(project_id: uuid.UUID, model_id: uuid.UUID, db: Db, actor: Writ
     db.delete(row)
 
 
-@router.get("/projects/{project_id}/datasets", response_model=list[EvalDatasetOut])
-def list_datasets(project_id: uuid.UUID, db: Db, actor: Reader) -> list[EvalDatasetOut]:
+@router.get("/projects/{project_id}/studio/datasets", response_model=list[EvalDatasetOut])
+def list_studio_datasets(project_id: uuid.UUID, db: Db, actor: Reader) -> list[EvalDatasetOut]:
     _require_project(db, actor, project_id)
     rows = db.scalars(
         select(EvalDataset)
@@ -427,8 +427,8 @@ def list_datasets(project_id: uuid.UUID, db: Db, actor: Reader) -> list[EvalData
     return [_dataset_out(r) for r in rows]
 
 
-@router.get("/projects/{project_id}/datasets/{dataset_id}", response_model=EvalDatasetDetailOut)
-def get_dataset(project_id: uuid.UUID, dataset_id: uuid.UUID, db: Db, actor: Reader) -> EvalDatasetDetailOut:
+@router.get("/projects/{project_id}/studio/datasets/{dataset_id}", response_model=EvalDatasetDetailOut)
+def get_studio_dataset(project_id: uuid.UUID, dataset_id: uuid.UUID, db: Db, actor: Reader) -> EvalDatasetDetailOut:
     _require_project(db, actor, project_id)
     row = db.scalar(
         select(EvalDataset).where(
@@ -442,8 +442,10 @@ def get_dataset(project_id: uuid.UUID, dataset_id: uuid.UUID, db: Db, actor: Rea
     return EvalDatasetDetailOut(**_dataset_out(row).model_dump(), cases=row.cases_json)
 
 
-@router.post("/projects/{project_id}/datasets", response_model=EvalDatasetDetailOut, status_code=201)
-def create_dataset(project_id: uuid.UUID, body: EvalDatasetCreate, db: Db, actor: Writer) -> EvalDatasetDetailOut:
+@router.post("/projects/{project_id}/studio/datasets", response_model=EvalDatasetDetailOut, status_code=201)
+def create_studio_dataset(
+    project_id: uuid.UUID, body: EvalDatasetCreate, db: Db, actor: Writer
+) -> EvalDatasetDetailOut:
     _require_project(db, actor, project_id)
     canonical_cases = [_normalize_case(raw, idx) for idx, raw in enumerate(body.cases)]
     serialized = [c.model_dump(mode="json") for c in canonical_cases]
@@ -468,8 +470,8 @@ def create_dataset(project_id: uuid.UUID, body: EvalDatasetCreate, db: Db, actor
     return EvalDatasetDetailOut(**_dataset_out(row).model_dump(), cases=row.cases_json)
 
 
-@router.delete("/projects/{project_id}/datasets/{dataset_id}", status_code=204)
-def delete_dataset(project_id: uuid.UUID, dataset_id: uuid.UUID, db: Db, actor: Writer) -> None:
+@router.delete("/projects/{project_id}/studio/datasets/{dataset_id}", status_code=204)
+def delete_studio_dataset(project_id: uuid.UUID, dataset_id: uuid.UUID, db: Db, actor: Writer) -> None:
     _require_project(db, actor, project_id)
     row = db.scalar(
         select(EvalDataset).where(

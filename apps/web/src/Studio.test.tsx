@@ -59,7 +59,7 @@ test("models page discovers Ollama models and renders registered entries", async
       return jsonResponse(200, { setup_required: false, setup_enabled: false });
     if (url.endsWith("/api/v1/auth/me")) return jsonResponse(200, session);
     if (url.includes("/api/v1/projects?")) return jsonResponse(200, { items: [project], next_cursor: null });
-    if (url.endsWith(`/api/v1/projects/${project.id}/models`)) {
+    if (url.endsWith(`/api/v1/projects/${project.id}/studio/models`)) {
       return jsonResponse(200, [
         {
           id: "m1",

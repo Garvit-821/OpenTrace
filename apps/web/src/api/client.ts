@@ -257,7 +257,7 @@ export async function discoverOllamaModels(endpointUrl?: string): Promise<Ollama
 }
 
 export async function listEvalModels(projectId: string): Promise<EvalModelOut[]> {
-  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/models", {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/studio/models", {
     params: { path: { project_id: projectId } },
   });
   if (error || !data) throw toApiError(response.status, error);
@@ -265,7 +265,7 @@ export async function listEvalModels(projectId: string): Promise<EvalModelOut[]>
 }
 
 export async function createEvalModel(projectId: string, body: EvalModelCreate): Promise<EvalModelOut> {
-  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/models", {
+  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/studio/models", {
     params: { path: { project_id: projectId } },
     body,
   });
@@ -274,14 +274,14 @@ export async function createEvalModel(projectId: string, body: EvalModelCreate):
 }
 
 export async function deleteEvalModel(projectId: string, modelId: string): Promise<void> {
-  const { error, response } = await api.DELETE("/api/v1/projects/{project_id}/models/{model_id}", {
+  const { error, response } = await api.DELETE("/api/v1/projects/{project_id}/studio/models/{model_id}", {
     params: { path: { project_id: projectId, model_id: modelId } },
   });
   if (!response.ok || error) throw toApiError(response.status, error);
 }
 
 export async function listDatasets(projectId: string): Promise<EvalDatasetOut[]> {
-  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/datasets", {
+  const { data, error, response } = await api.GET("/api/v1/projects/{project_id}/studio/datasets", {
     params: { path: { project_id: projectId } },
   });
   if (error || !data) throw toApiError(response.status, error);
@@ -292,7 +292,7 @@ export async function createDataset(
   projectId: string,
   body: EvalDatasetCreate,
 ): Promise<EvalDatasetDetailOut> {
-  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/datasets", {
+  const { data, error, response } = await api.POST("/api/v1/projects/{project_id}/studio/datasets", {
     params: { path: { project_id: projectId } },
     body,
   });
@@ -301,7 +301,7 @@ export async function createDataset(
 }
 
 export async function deleteDataset(projectId: string, datasetId: string): Promise<void> {
-  const { error, response } = await api.DELETE("/api/v1/projects/{project_id}/datasets/{dataset_id}", {
+  const { error, response } = await api.DELETE("/api/v1/projects/{project_id}/studio/datasets/{dataset_id}", {
     params: { path: { project_id: projectId, dataset_id: datasetId } },
   });
   if (!response.ok || error) throw toApiError(response.status, error);

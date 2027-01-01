@@ -56,7 +56,7 @@ def test_models_datasets_runs_and_comparisons_end_to_end(owner: TestClient) -> N
 
     # Create two fake models: one always returns valid JSON containing OK, one returns plain text.
     m_base = owner.post(
-        f"/api/v1/projects/{project_id}/models",
+        f"/api/v1/projects/{project_id}/studio/models",
         json={
             "name": "Baseline Fake",
             "provider_type": "fake",
@@ -68,7 +68,7 @@ def test_models_datasets_runs_and_comparisons_end_to_end(owner: TestClient) -> N
     base_model_id = m_base.json()["id"]
 
     m_cand = owner.post(
-        f"/api/v1/projects/{project_id}/models",
+        f"/api/v1/projects/{project_id}/studio/models",
         json={
             "name": "Candidate Fake",
             "provider_type": "fake",
@@ -81,7 +81,7 @@ def test_models_datasets_runs_and_comparisons_end_to_end(owner: TestClient) -> N
 
     # Reject remote endpoint in local scope.
     bad_model = owner.post(
-        f"/api/v1/projects/{project_id}/models",
+        f"/api/v1/projects/{project_id}/studio/models",
         json={
             "name": "Remote Ollama",
             "provider_type": "ollama",
@@ -93,7 +93,7 @@ def test_models_datasets_runs_and_comparisons_end_to_end(owner: TestClient) -> N
 
     # Create dataset with compact cases.
     ds = owner.post(
-        f"/api/v1/projects/{project_id}/datasets",
+        f"/api/v1/projects/{project_id}/studio/datasets",
         json={
             "name": "Quick JSON Check",
             "description": "Checks JSON validity and keyword presence",
@@ -109,7 +109,7 @@ def test_models_datasets_runs_and_comparisons_end_to_end(owner: TestClient) -> N
     assert ds.json()["content_hash"].startswith("sha256:")
 
     dup = owner.post(
-        f"/api/v1/projects/{project_id}/datasets",
+        f"/api/v1/projects/{project_id}/studio/datasets",
         json={
             "name": "Duplicate",
             "slug": "quick-json-check",
@@ -170,10 +170,10 @@ def test_models_datasets_runs_and_comparisons_end_to_end(owner: TestClient) -> N
     # Verify list & project isolation.
     other_project = _create_project(owner, name="Other Project")
     assert owner.get(f"/api/v1/projects/{other_project}/runs/{base_run['id']}").status_code == 404
-    assert len(owner.get(f"/api/v1/projects/{project_id}/models").json()) == 2
-    assert len(owner.get(f"/api/v1/projects/{project_id}/datasets").json()) == 1
+    assert len(owner.get(f"/api/v1/projects/{project_id}/studio/models").json()) == 2
+    assert len(owner.get(f"/api/v1/projects/{project_id}/studio/datasets").json()) == 1
     assert len(owner.get(f"/api/v1/projects/{project_id}/runs").json()) == 2
 
     # Clean delete endpoints.
-    assert owner.delete(f"/api/v1/projects/{project_id}/models/{cand_model_id}").status_code == 204
-    assert owner.delete(f"/api/v1/projects/{project_id}/datasets/{dataset_id}").status_code == 204
+    assert owner.delete(f"/api/v1/projects/{project_id}/studio/models/{cand_model_id}").status_code == 204
+    assert owner.delete(f"/api/v1/projects/{project_id}/studio/datasets/{dataset_id}").status_code == 204
