@@ -21,6 +21,9 @@ EXPECTED = {
     "project_deletions",
     "models",
     "model_versions",
+    "datasets",
+    "dataset_versions",
+    "dataset_cases",
 }
 
 
@@ -150,6 +153,33 @@ def test_every_model_enum_value_is_allowed_by_the_migrated_checks(db: Engine) ->
                 {"w": ws, "k": kind, "r": uuid.uuid4()},
             )
 
+        from opentrace_server.db.models.datasets import DATASET_SOURCE_FORMATS
+
+        ds_id = uuid.uuid4()
+        conn.execute(
+            text("INSERT INTO datasets (id, workspace_id, project_id, name, slug) VALUES (:i, :w, :p, 'ds', 'ds')"),
+            {"i": ds_id, "w": ws, "p": project},
+        )
+        for v_idx, fmt in enumerate(DATASET_SOURCE_FORMATS, start=1):
+            ver_id = uuid.uuid4()
+            conn.execute(
+                text(
+                    "INSERT INTO dataset_versions "
+                    "(id, workspace_id, project_id, dataset_id, version_number, case_count, "
+                    "content_hash, source_format) "
+                    "VALUES (:i, :w, :p, :d, :vn, 1, 'sha256:0', :sf)"
+                ),
+                {"i": ver_id, "w": ws, "p": project, "d": ds_id, "vn": v_idx, "sf": fmt},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO dataset_cases "
+                    "(id, workspace_id, project_id, dataset_version_id, position, case_key, case_hash, case_json) "
+                    "VALUES (:i, :w, :p, :v, 0, 'c1', 'sha256:1', '{}'::jsonb)"
+                ),
+                {"i": uuid.uuid4(), "w": ws, "p": project, "v": ver_id},
+            )
+
         from opentrace_server.db.models.registry import ENDPOINT_SCOPES, MODEL_PROVIDER_TYPES
 
         for idx, provider in enumerate(MODEL_PROVIDER_TYPES):
@@ -246,4 +276,43 @@ def test_model_versions_reject_cross_project_models_and_bad_secret_ref(db: Engin
                 "VALUES (:i, :w, :p, 'bad', 'openai_compatible', 'm', 'plaintext-literal')"
             ),
             {"i": uuid.uuid4(), "w": ws, "p": p_a},
+        )
+
+
+def test_dataset_versions_and_cases_reject_cross_project_refs(db: Engine) -> None:
+    with db.begin() as conn:
+        ws = insert_workspace(conn, "ds-tenant")
+        p_a = insert_project(conn, ws, "pa")
+        p_b = insert_project(conn, ws, "pb")
+        ds_a = uuid.uuid4()
+        ver_a = uuid.uuid4()
+        conn.execute(
+            text("INSERT INTO datasets (id, workspace_id, project_id, name, slug) VALUES (:i, :w, :p, 'd', 'd')"),
+            {"i": ds_a, "w": ws, "p": p_a},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO dataset_versions "
+                "(id, workspace_id, project_id, dataset_id, version_number, case_count, content_hash, source_format) "
+                "VALUES (:i, :w, :p, :d, 1, 1, 'sha256:0', 'jsonl')"
+            ),
+            {"i": ver_a, "w": ws, "p": p_a, "d": ds_a},
+        )
+    with pytest.raises(sa.exc.IntegrityError, match="fk_dataset_versions_project_dataset"), db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO dataset_versions "
+                "(id, workspace_id, project_id, dataset_id, version_number, case_count, content_hash, source_format) "
+                "VALUES (:i, :w, :p, :d, 2, 1, 'sha256:0', 'jsonl')"
+            ),
+            {"i": uuid.uuid4(), "w": ws, "p": p_b, "d": ds_a},
+        )
+    with pytest.raises(sa.exc.IntegrityError, match="fk_dataset_cases_project_version"), db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO dataset_cases "
+                "(id, workspace_id, project_id, dataset_version_id, position, case_key, case_hash, case_json) "
+                "VALUES (:i, :w, :p, :v, 0, 'c1', 'sha256:1', '{}'::jsonb)"
+            ),
+            {"i": uuid.uuid4(), "w": ws, "p": p_b, "v": ver_a},
         )
