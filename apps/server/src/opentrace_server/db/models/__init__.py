@@ -3,6 +3,7 @@
 from opentrace_server.db.models.evaluations import EvalDataset, EvalModel, EvalRun
 from opentrace_server.db.models.identity import ApiKey, AuditEvent, User, UserSession, Workspace, WorkspaceMember
 from opentrace_server.db.models.projects import Artifact, OutboxEvent, Project, ProjectDeletion
+from opentrace_server.db.models.registry import Model, ModelVersion
 
 __all__ = [
     "ApiKey",
@@ -11,6 +12,8 @@ __all__ = [
     "EvalDataset",
     "EvalModel",
     "EvalRun",
+    "Model",
+    "ModelVersion",
     "OutboxEvent",
     "Project",
     "ProjectDeletion",
