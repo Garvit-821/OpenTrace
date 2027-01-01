@@ -41,7 +41,8 @@ Welcome to the complete user guide for **OpenTrace** — a self-hosted platform 
 | Docker Compose Stack (`postgres`, `redis`, `api` + built SPA) | Ready (`api` stack) | [`deploy/docker-compose.yml`](../deploy/docker-compose.yml), [`docs/self-hosting.md`](self-hosting.md) |
 | `opentrace` CLI (`init`, `project list/get/create/update`) | Ready | [`packages/sdk/src/opentrace_llm/cli/app.py`](../packages/sdk/src/opentrace_llm/cli/app.py), [`@garvit-821/opentrace`](../packages/js/README.md) |
 | Zero-clone self-hosted platform launcher (`@garvit-821/opentrace`) | Ready | [`packages/js/`](../packages/js/README.md) (`npx @garvit-821/opentrace`, `start`, `stop`, `doctor`, `cli`, `ollama`) |
-| Evaluation Studio Web UI (`Models`, `Datasets`, `Runs`, `Compare`) | Ready | `/models`, `/datasets`, `/runs`, `/compare`, `/api/v1/projects/*/models\|datasets\|runs\|comparisons` |
+| Evaluation Studio Web UI (`Models`, `Datasets`, `Runs`, `Compare`) | Ready | `/models`, `/datasets`, `/runs`, `/compare`, `/api/v1/projects/*/studio/models\|datasets`, `/runs\|comparisons` |
+| Model Registry & Immutable Versions + SSRF Egress Policy | Ready | `/api/v1/projects/{id}/models`, `/api/v1/models/{id}`, `:archive`, `/versions`, `:test` (`docs/security-egress.md`) |
 | `opentrace_llm` Python SDK (`OpenTrace`, `client.projects`) | Ready | [`packages/sdk/src/opentrace_llm/client.py`](../packages/sdk/src/opentrace_llm/client.py) |
 | `opentrace_core` Domain, UUIDv7 IDs, Canonical JSON, Prompts | Ready | [`packages/core/src/opentrace_core/`](../packages/core/src/opentrace_core/) |
 | `opentrace_adapters` (`fake`, `ollama`, `openai_compatible`) | Ready | [`packages/adapters/src/opentrace_adapters/`](../packages/adapters/src/opentrace_adapters/) |
