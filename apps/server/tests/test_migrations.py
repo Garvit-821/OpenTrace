@@ -19,6 +19,8 @@ EXPECTED = {
     "artifacts",
     "outbox_events",
     "project_deletions",
+    "models",
+    "model_versions",
 }
 
 
@@ -148,6 +150,38 @@ def test_every_model_enum_value_is_allowed_by_the_migrated_checks(db: Engine) ->
                 {"w": ws, "k": kind, "r": uuid.uuid4()},
             )
 
+        from opentrace_server.db.models.registry import ENDPOINT_SCOPES, MODEL_PROVIDER_TYPES
+
+        for idx, provider in enumerate(MODEL_PROVIDER_TYPES):
+            for scope in ENDPOINT_SCOPES:
+                model_id = uuid.uuid4()
+                conn.execute(
+                    text(
+                        "INSERT INTO models "
+                        "(id, workspace_id, project_id, name, provider_type, model_identifier, "
+                        "endpoint_scope, secret_ref) "
+                        "VALUES (:i, :w, :p, :n, :pt, 'id', :es, :sr)"
+                    ),
+                    {
+                        "i": model_id,
+                        "w": ws,
+                        "p": project,
+                        "n": f"{provider}-{scope}-{idx}",
+                        "pt": provider,
+                        "es": scope,
+                        "sr": "env:API_KEY" if scope == "remote" else None,
+                    },
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO model_versions "
+                        "(id, workspace_id, project_id, model_id, version_number, "
+                        "provider_type, model_identifier, endpoint_scope, config_hash) "
+                        "VALUES (:i, :w, :p, :m, 1, :pt, 'id', :es, 'sha256:0')"
+                    ),
+                    {"i": uuid.uuid4(), "w": ws, "p": project, "m": model_id, "pt": provider, "es": scope},
+                )
+
 
 def test_unknown_outbox_kind_is_rejected(db: Engine) -> None:
     with db.begin() as conn:
@@ -180,3 +214,36 @@ def test_sessions_require_membership_and_end_with_it(db: Engine) -> None:
     with db.begin() as conn:
         conn.execute(text("DELETE FROM workspace_members WHERE user_id = :u"), {"u": user})
         assert conn.execute(text("SELECT count(*) FROM sessions")).scalar_one() == 0
+
+
+def test_model_versions_reject_cross_project_models_and_bad_secret_ref(db: Engine) -> None:
+    with db.begin() as conn:
+        ws = insert_workspace(conn, "models-tenant")
+        p_a = insert_project(conn, ws, "pa")
+        p_b = insert_project(conn, ws, "pb")
+        m_a = uuid.uuid4()
+        conn.execute(
+            text(
+                "INSERT INTO models (id, workspace_id, project_id, name, provider_type, model_identifier) "
+                "VALUES (:i, :w, :p, 'm', 'fake', 'fake-id')"
+            ),
+            {"i": m_a, "w": ws, "p": p_a},
+        )
+    with pytest.raises(sa.exc.IntegrityError, match="fk_model_versions_project_model"), db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO model_versions "
+                "(id, workspace_id, project_id, model_id, version_number, "
+                "provider_type, model_identifier, config_hash) "
+                "VALUES (:i, :w, :p, :m, 1, 'fake', 'fake-id', 'sha256:0')"
+            ),
+            {"i": uuid.uuid4(), "w": ws, "p": p_b, "m": m_a},
+        )
+    with pytest.raises(sa.exc.IntegrityError, match="ck_models_secret_ref"), db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO models (id, workspace_id, project_id, name, provider_type, model_identifier, secret_ref) "
+                "VALUES (:i, :w, :p, 'bad', 'openai_compatible', 'm', 'plaintext-literal')"
+            ),
+            {"i": uuid.uuid4(), "w": ws, "p": p_a},
+        )
