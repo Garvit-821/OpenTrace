@@ -1,23 +1,23 @@
 {
   "task": "M1-04",
   "result": "pass",
-  "fingerprint": "sha256:26a8e782540ef27968da87ef9996336601ba5b906ff2b25819b561da67a12204",
-  "verified_at": "2026-12-29T23:19:12Z",
+  "fingerprint": "sha256:ec1435fcba4e66c564c6b838946124c7eb2ad5adaed73f8ada95941f0cd88d11",
+  "verified_at": "2027-01-01T22:44:20Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.12.16"
+    "python": "3.9.6"
   },
   "checks": [
     {
       "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py -q",
       "exit_code": 0,
-      "summary": "21 passed in 2.15s",
-      "seconds": 2.7
+      "summary": "21 passed in 3.72s",
+      "seconds": 4.7
     }
   ],
-  "workflow": "Verified setup, login, logout, CSRF, and DB commit timing against PostgreSQL 16 and Redis 8.",
+  "workflow": "setup, auth, CSRF, and security primitives against Postgres 16 & Redis",
   "review": {
-    "reviewer": "self-review (M1-04 refresh after get_db function-scope commit)",
+    "reviewer": "self-review",
     "must_fix_open": 0,
     "findings": []
   },

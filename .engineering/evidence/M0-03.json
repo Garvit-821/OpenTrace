@@ -1,13 +1,19 @@
 {
   "task": "M0-03",
   "result": "pass",
-  "fingerprint": "sha256:c49c068996c9976c34271de346885772af6da1fde29be3e4c953c14f5430fe43",
-  "verified_at": "2026-12-29T23:02:22Z",
+  "fingerprint": "sha256:f689467511ee5a27a1f15e35d17093eda0d52446a4626c7867c4cea988ad5483",
+  "verified_at": "2027-01-01T22:44:10Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.12.16"
+    "python": "3.9.6"
   },
   "checks": [
+    {
+      "command": "uv sync --all-packages --offline --locked -q",
+      "exit_code": 0,
+      "summary": "",
+      "seconds": 0.0
+    },
     {
       "command": "uv run ruff check .",
       "exit_code": 0,
@@ -15,27 +21,21 @@
       "seconds": 0.0
     },
     {
-      "command": "uv run ruff format --check .",
-      "exit_code": 0,
-      "summary": "114 files already formatted",
-      "seconds": 0.0
-    },
-    {
       "command": "uv run mypy",
       "exit_code": 0,
-      "summary": "Success: no issues found in 71 source files",
+      "summary": "Success: no issues found in 84 source files",
       "seconds": 0.2
     },
     {
       "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest -q",
       "exit_code": 0,
-      "summary": "264 passed in 44.10s",
-      "seconds": 44.6
+      "summary": "322 passed, 2 skipped in 62.28s (0:01:02)",
+      "seconds": 63.4
     }
   ],
-  "workflow": "Verified workspace ruff, mypy, and full pytest suite (264 tests) against live PostgreSQL 16 and Redis 8.",
+  "workflow": "full workspace sync, lint, typecheck, and Postgres/Redis integration suite",
   "review": {
-    "reviewer": "self-review (M0-03 refresh after v0.2.0 changes)",
+    "reviewer": "self-review",
     "must_fix_open": 0,
     "findings": []
   },

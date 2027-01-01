@@ -1,35 +1,23 @@
 {
   "task": "M2-02",
   "result": "pass",
-  "fingerprint": "sha256:3faf6a45fc84b613535f136f4a072a23325fbad59b734b4df6159ddf323a2b5a",
-  "verified_at": "2026-12-29T23:01:09Z",
+  "fingerprint": "sha256:374d3146c5bf6b24782a23a30eeb9151e1065a59dc77edf57f5a0cb109fd44e4",
+  "verified_at": "2027-01-01T22:42:01Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.12.16"
+    "python": "3.9.6"
   },
   "checks": [
     {
       "command": "uv run pytest packages/adapters/tests -q",
       "exit_code": 0,
-      "summary": "10 passed in 0.08s",
-      "seconds": 0.3
-    },
-    {
-      "command": "uv run ruff check packages/adapters",
-      "exit_code": 0,
-      "summary": "All checks passed!",
-      "seconds": 0.0
-    },
-    {
-      "command": "uv run mypy packages/adapters/src",
-      "exit_code": 0,
-      "summary": "Success: no issues found in 6 source files",
-      "seconds": 0.2
+      "summary": "27 passed, 2 skipped in 0.14s",
+      "seconds": 0.4
     }
   ],
-  "workflow": "Verified FakeAdapter, OllamaAdapter, and OpenAICompatibleAdapter contract compliance, linting, and strict typing.",
+  "workflow": "adapters contract, fake, Ollama, and openai_compatible tests",
   "review": {
-    "reviewer": "self-review (M2-02 refresh after Ollama and OpenAI-compatible adapters)",
+    "reviewer": "self-review",
     "must_fix_open": 0,
     "findings": []
   },

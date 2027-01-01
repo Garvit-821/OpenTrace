@@ -1756,8 +1756,8 @@
         "uv run pytest -q"
       ],
       "evidence": ".engineering/evidence/M0-03.json",
-      "fingerprint": "sha256:c49c068996c9976c34271de346885772af6da1fde29be3e4c953c14f5430fe43",
-      "tested_revision": "5e32bc4",
+      "fingerprint": "sha256:f689467511ee5a27a1f15e35d17093eda0d52446a4626c7867c4cea988ad5483",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []
@@ -2101,8 +2101,8 @@
         "uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q"
       ],
       "evidence": ".engineering/evidence/M1-02.json",
-      "fingerprint": "sha256:031d301345c8eb5923132936b837d9e0903f8d1d762da9a76ae73750883e02ac",
-      "tested_revision": "5e32bc4",
+      "fingerprint": "sha256:c5d8614be11ff57aa443d8d484164049f05d484a7d7d53e4f033d39006c717ce",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []
@@ -2143,8 +2143,8 @@
         "uv run pytest apps/server/tests/test_migrations.py -q"
       ],
       "evidence": ".engineering/evidence/M1-03.json",
-      "fingerprint": "sha256:17f01a05e9833de2406358ea3340ae5c53fe43d62e48e59f12f8633d89451068",
-      "tested_revision": "5e32bc4",
+      "fingerprint": "sha256:fd813b578cc3cda24a3f9954a6f10be7a6acc7804630f107ecb985b25b69aba2",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []
@@ -2193,8 +2193,8 @@
         "uv run pytest apps/server/tests/test_setup.py apps/server/tests/test_auth.py -q"
       ],
       "evidence": ".engineering/evidence/M1-04.json",
-      "fingerprint": "sha256:26a8e782540ef27968da87ef9996336601ba5b906ff2b25819b561da67a12204",
-      "tested_revision": "77d46d1",
+      "fingerprint": "sha256:ec1435fcba4e66c564c6b838946124c7eb2ad5adaed73f8ada95941f0cd88d11",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []
@@ -2419,8 +2419,8 @@
         "uv run pytest apps/server/tests/test_web_static.py -q"
       ],
       "evidence": ".engineering/evidence/M1-09.json",
-      "fingerprint": "sha256:c482e01e1bcbe54e132ae38cf6a41242ac9977488a5cd34fdd88255cac88b769",
-      "tested_revision": "e1d2536",
+      "fingerprint": "sha256:8e22cf93aea89bfbd87f28ae58b578bade63c42caa73ab8497facdaa16a0bc4f",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []
@@ -2584,8 +2584,8 @@
         "uv run pytest packages/adapters/tests -q"
       ],
       "evidence": ".engineering/evidence/M2-02.json",
-      "fingerprint": "sha256:3faf6a45fc84b613535f136f4a072a23325fbad59b734b4df6159ddf323a2b5a",
-      "tested_revision": "5e32bc4",
+      "fingerprint": "sha256:374d3146c5bf6b24782a23a30eeb9151e1065a59dc77edf57f5a0cb109fd44e4",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []
@@ -2717,7 +2717,7 @@
         "Upload size and type limits enforced; no URL fetching",
         "Each case stores case_hash; dataset version creation honours Idempotency-Key (D-022)"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "apps/server/src/opentrace_server/api/datasets.py",
@@ -2728,9 +2728,9 @@
       "verification": [
         "uv run pytest apps/server/tests/test_datasets.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M2-05.json",
+      "fingerprint": "sha256:0d0744ea0231cb5e62bf5be3aad85e455dd8faebf30e8b398db839b48e11a5a4",
+      "tested_revision": "0c095b7",
       "review": {
         "status": "none",
         "findings": []

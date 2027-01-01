@@ -1,23 +1,23 @@
 {
   "task": "M1-02",
   "result": "pass",
-  "fingerprint": "sha256:031d301345c8eb5923132936b837d9e0903f8d1d762da9a76ae73750883e02ac",
-  "verified_at": "2026-12-29T23:01:36Z",
+  "fingerprint": "sha256:c5d8614be11ff57aa443d8d484164049f05d484a7d7d53e4f033d39006c717ce",
+  "verified_at": "2027-01-01T22:44:12Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.12.16"
+    "python": "3.9.6"
   },
   "checks": [
     {
-      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py apps/server/tests/test_logging_privacy.py apps/server/tests/test_settings.py apps/server/tests/test_evaluations.py -q",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_health.py apps/server/tests/test_errors.py apps/server/tests/test_openapi.py -q",
       "exit_code": 0,
-      "summary": "35 passed in 0.67s",
-      "seconds": 1.2
+      "summary": "21 passed in 0.51s",
+      "seconds": 1.5
     }
   ],
-  "workflow": "Verified health, error, OpenAPI, privacy, settings, and evaluations API tests against live PostgreSQL 16 and Redis 8.",
+  "workflow": "health, error envelope, and OpenAPI schema checks after models and datasets routers",
   "review": {
-    "reviewer": "self-review (M1-02 refresh after evaluations router)",
+    "reviewer": "self-review",
     "must_fix_open": 0,
     "findings": []
   },

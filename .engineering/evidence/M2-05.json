@@ -1,0 +1,26 @@
+{
+  "task": "M2-05",
+  "result": "pass",
+  "fingerprint": "sha256:0d0744ea0231cb5e62bf5be3aad85e455dd8faebf30e8b398db839b48e11a5a4",
+  "verified_at": "2027-01-01T22:42:42Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_datasets.py -q",
+      "exit_code": 0,
+      "summary": "4 passed in 1.56s",
+      "seconds": 2.6
+    }
+  ],
+  "workflow": "datasets JSONL/CSV/API validation, slices, idempotency, limits, and export against Postgres 16 & Redis",
+  "review": {
+    "reviewer": "self-review",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}

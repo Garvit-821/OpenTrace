@@ -1,23 +1,23 @@
 {
   "task": "M1-03",
   "result": "pass",
-  "fingerprint": "sha256:17f01a05e9833de2406358ea3340ae5c53fe43d62e48e59f12f8633d89451068",
-  "verified_at": "2026-12-29T23:01:37Z",
+  "fingerprint": "sha256:fd813b578cc3cda24a3f9954a6f10be7a6acc7804630f107ecb985b25b69aba2",
+  "verified_at": "2027-01-01T22:44:15Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.12.16"
+    "python": "3.9.6"
   },
   "checks": [
     {
       "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_migrations.py -q",
       "exit_code": 0,
-      "summary": "8 passed in 0.54s",
-      "seconds": 1.0
+      "summary": "10 passed in 1.26s",
+      "seconds": 2.2
     }
   ],
-  "workflow": "Verified Alembic migration upgrade/downgrade/re-upgrade and zero drift check against live PostgreSQL 16.",
+  "workflow": "Alembic upgrade/downgrade and schema drift check with models and datasets tables",
   "review": {
-    "reviewer": "self-review (M1-03 refresh after eval tables migration)",
+    "reviewer": "self-review",
     "must_fix_open": 0,
     "findings": []
   },

@@ -1,29 +1,29 @@
 {
   "task": "M1-09",
   "result": "pass",
-  "fingerprint": "sha256:c482e01e1bcbe54e132ae38cf6a41242ac9977488a5cd34fdd88255cac88b769",
-  "verified_at": "2026-12-29T23:39:09Z",
+  "fingerprint": "sha256:8e22cf93aea89bfbd87f28ae58b578bade63c42caa73ab8497facdaa16a0bc4f",
+  "verified_at": "2027-01-01T22:44:25Z",
   "environment": {
     "host": "Darwin arm64",
-    "python": "3.12.16"
+    "python": "3.9.6"
   },
   "checks": [
     {
-      "command": "pnpm -C apps/web check",
+      "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -C apps/web check",
       "exit_code": 0,
-      "summary": "Checked 32 files in 12ms. No fixes applied.",
-      "seconds": 1.9
+      "summary": "Checked 32 files in 16ms. No fixes applied.",
+      "seconds": 3.4
     },
     {
-      "command": "sh -c '! grep -rnE \"https?://\" apps/web/dist/index.html apps/web/dist/assets/*.css'",
+      "command": "OPENTRACE_REQUIRE_SERVICES=1 uv run pytest apps/server/tests/test_web_static.py -q",
       "exit_code": 0,
-      "summary": "",
-      "seconds": 0.0
+      "summary": "3 passed in 0.77s",
+      "seconds": 1.7
     }
   ],
-  "workflow": "Verified trimmed bootstrap token copy-paste normalization in SetupPage, full web check, and strict CSP invariant.",
+  "workflow": "web check, build, and SPA static serving after Studio route alignment",
   "review": {
-    "reviewer": "self-review (M1-09 refresh after bootstrap token normalization)",
+    "reviewer": "self-review",
     "must_fix_open": 0,
     "findings": []
   },
