@@ -246,19 +246,19 @@ def validate_endpoint_url(
     rules = parse_allowlist(allowlist)
     literal_ip = parse_ip_literal(hostname)
 
-    if resolve_dns:
+    if literal_ip is not None:
+        resolved = [literal_ip]
+    elif resolve_dns:
         resolve_fn = resolver or default_dns_resolver
         raw_ips = list(resolve_fn(hostname, port))
         if not raw_ips:
             raise ApiError(422, "egress_denied", "Endpoint hostname returned no addresses.")
-        resolved: list[IpAddress] = []
+        resolved = []
         for raw_ip in raw_ips:
             ip_obj = parse_ip_literal(raw_ip)
             if ip_obj is None:
                 raise ApiError(422, "egress_denied", "Endpoint resolved to an invalid IP address.")
             resolved.append(ip_obj)
-    elif literal_ip is not None:
-        resolved = [literal_ip]
     else:
         resolved = []
 

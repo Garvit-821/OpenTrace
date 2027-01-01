@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
+from fastapi.testclient import TestClient
 
 from opentrace_server.errors import ApiError
 from opentrace_server.security.egress import Resolver, parse_allowlist, validate_endpoint_url
@@ -142,3 +145,46 @@ def test_rejects_invalid_or_insecure_remote_urls(bad_url: str) -> None:
     with pytest.raises(ApiError) as exc_info:
         validate_endpoint_url(bad_url, endpoint_scope="remote", resolver=resolver)
     assert exc_info.value.code == "egress_denied"
+
+
+@pytest.mark.integration
+def test_non_admin_cannot_create_remote_model_endpoint(
+    owner: TestClient,
+    login_as: Callable[[str, str], TestClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("opentrace_server.security.egress.default_dns_resolver", lambda _h, _p: ("93.184.216.34",))
+    proj = owner.post("/api/v1/projects", json={"name": "Egress Authz"})
+    assert proj.status_code == 201, proj.text
+    project_id = proj.json()["id"]
+
+    pw = "correct horse battery staple"
+    invited = owner.post(
+        "/api/v1/members", json={"email": "egress-member@example.com", "password": pw, "role": "member"}
+    )
+    assert invited.status_code == 201, invited.text
+    member = login_as("egress-member@example.com", pw)
+
+    denied = member.post(
+        f"/api/v1/projects/{project_id}/models",
+        json={
+            "name": "Blocked Remote",
+            "provider_type": "openai_compatible",
+            "model_identifier": "gpt-4o",
+            "endpoint_url": "https://api.example.com/v1",
+            "endpoint_scope": "remote",
+        },
+    )
+    assert denied.status_code == 403
+
+    allowed = owner.post(
+        f"/api/v1/projects/{project_id}/models",
+        json={
+            "name": "Allowed Remote",
+            "provider_type": "openai_compatible",
+            "model_identifier": "gpt-4o",
+            "endpoint_url": "https://api.example.com/v1",
+            "endpoint_scope": "remote",
+        },
+    )
+    assert allowed.status_code == 201, allowed.text
