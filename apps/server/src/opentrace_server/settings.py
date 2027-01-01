@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = Field(None, alias="OPENTRACE_COOKIE_SECURE")
     web_dist: Path | None = Field(None, alias="OPENTRACE_WEB_DIST")
     dependency_timeout_seconds: float = Field(2.0, alias="OPENTRACE_DEPENDENCY_TIMEOUT_SECONDS")
+    egress_allowlist: str = Field("", alias="OPENTRACE_EGRESS_ALLOWLIST")
 
     @property
     def secure_cookies(self) -> bool:
