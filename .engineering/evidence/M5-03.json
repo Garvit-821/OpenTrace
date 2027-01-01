@@ -1,0 +1,38 @@
+{
+  "task": "M5-03",
+  "result": "pass",
+  "fingerprint": "sha256:7228a60a74156920810f58dcdaa1eb26de64f452d278ca0aca865dd73bd3f284",
+  "verified_at": "2027-01-01T22:34:51Z",
+  "environment": {
+    "host": "Darwin arm64",
+    "python": "3.9.6"
+  },
+  "checks": [
+    {
+      "command": "uv run pytest packages/adapters/tests/test_openai_compatible.py -q",
+      "exit_code": 0,
+      "summary": "9 passed, 1 skipped in 0.15s",
+      "seconds": 0.5
+    },
+    {
+      "command": "uv run ruff check packages/adapters/src/opentrace_adapters/openai_compatible.py packages/adapters/tests/test_openai_compatible.py",
+      "exit_code": 0,
+      "summary": "All checks passed!",
+      "seconds": 0.1
+    },
+    {
+      "command": "uv run mypy packages/adapters/src/opentrace_adapters/openai_compatible.py packages/adapters/tests/test_openai_compatible.py",
+      "exit_code": 0,
+      "summary": "Success: no issues found in 2 source files",
+      "seconds": 0.3
+    }
+  ],
+  "workflow": "OpenAICompatibleAdapter mocked contract+429 backoff+secret redaction tests (9 passed offline) plus live Ollama /v1 smoke test against qwen3.5:2b (10 passed in 9.89s via OPENTRACE_TEST_OLLAMA=1)",
+  "review": {
+    "reviewer": "self-review",
+    "must_fix_open": 0,
+    "findings": []
+  },
+  "unverified": [],
+  "limits": []
+}

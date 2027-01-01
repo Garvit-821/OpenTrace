@@ -3609,7 +3609,7 @@
         "Secrets redacted from errors and logs",
         "Real smoke via Ollama's OpenAI-compatible endpoint recorded (or unverified)"
       ],
-      "state": "planned",
+      "state": "accepted",
       "owner": null,
       "paths": [
         "packages/adapters/src/opentrace_adapters/openai_compatible.py",
@@ -3618,9 +3618,9 @@
       "verification": [
         "uv run pytest packages/adapters/tests/test_openai_compatible.py -q"
       ],
-      "evidence": null,
-      "fingerprint": null,
-      "tested_revision": null,
+      "evidence": ".engineering/evidence/M5-03.json",
+      "fingerprint": "sha256:7228a60a74156920810f58dcdaa1eb26de64f452d278ca0aca865dd73bd3f284",
+      "tested_revision": "3bf06bf",
       "review": {
         "status": "none",
         "findings": []
